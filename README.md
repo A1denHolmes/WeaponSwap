@@ -55,6 +55,7 @@ with the CurseForge app, or by hand:
 │ ☐ /startattack in the strike macros         │
 │ ☐ WS Ghostly: Ghostly Strike alone, ...     │
 │ ☐ WS Sinister: Riposte first                │
+│ ☐ WS Hemorrhage: dagger in first            │
 │ ☐ A sword you equip by hand becomes the ... │
 │ ☐ Debug log (/reload saves it)              │
 └─────────────────────────────────────────────┘
@@ -91,7 +92,8 @@ strike fails for lack of energy, or Backstab because you are not behind the targ
 Backstab and WS Ghostly do it only out of stealth (`/startattack [nostealth]`): in stealth
 they cast Ambush, and a swing would break stealth first. WS Slice has none: you use it
 mid-fight, with auto attack already on. Hemorrhage hits harder with a dagger on Forever (145% weapon damage instead of
-100%, Wowhead tooltip), but WS Hemorrhage still puts the sword back, like WS Sinister.
+100%, Wowhead tooltip), but by default WS Hemorrhage still puts the sword back, like WS
+Sinister. The "WS Hemorrhage: dagger in first" option changes that.
 
 On Forever a failed `/cast` stops the macro: out of stealth, `/cast Ambush` followed by
 `/cast Backstab` shows "must be in stealth" and Backstab never goes. So WS Backstab picks
@@ -114,6 +116,11 @@ Off by default, so an update keeps the macros as they were.
   you parry) before Sinister Strike. Not yet confirmed in game: since a failed `/cast`
   stops the macro on Forever, a press while Riposte is not lit up may stop Sinister Strike
   and the swap too. If it does, leave this off.
+
+- **WS Hemorrhage: dagger in first.** WS Hemorrhage puts the dagger in, then Hemorrhage,
+  for 145% weapon damage instead of 100%. Like WS Backstab, if the sword is in, the first
+  press swaps and starts the global cooldown, and the next press hits. The dagger stays
+  in until WS Sinister, WS Slice or WS Sword puts the sword back.
 
 - **WS Ghostly: Ghostly Strike alone, no dagger.** Ghostly Strike lets Ambush skip
   Stealth, not the need to be behind the target. Solo the target faces you, so the

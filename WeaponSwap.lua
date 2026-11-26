@@ -133,7 +133,11 @@ local MACROS = {
   -- in game: if a failed /cast stops the macro here too, Riposte not lit up would stop
   -- Sinister Strike and the swap on that press.
   { name = "WS Sinister", body = "#showtooltip Sinister Strike\n/cast Sinister Strike\n/equipslot [equipped:Daggers] 16 %s", fallback = "sword", startAttack = true, riposte = true },
-  { name = "WS Hemorrhage", body = "#showtooltip Hemorrhage\n/cast Hemorrhage\n/equipslot [equipped:Daggers] 16 %s", fallback = "sword", startAttack = true },
+  -- hemoDagger: Hemorrhage deals 145% weapon damage with a dagger instead of 100% (Wowhead
+  -- tooltip), so the dagger goes in first and stays, like WS Backstab.
+  { name = "WS Hemorrhage", body = "#showtooltip Hemorrhage\n/cast Hemorrhage\n/equipslot [equipped:Daggers] 16 %s", fallback = "sword", startAttack = true,
+    alt = { key = "hemoDagger", fallback = "dagger", startAttack = true,
+      body = "#showtooltip Hemorrhage\n/equipslot [noequipped:Daggers] 16 %s\n/cast Hemorrhage" } },
   { name = "WS Slice", body = "#showtooltip Slice and Dice\n/cast Slice and Dice\n/equipslot [equipped:Daggers] 16 %s", fallback = "sword" },
   -- Out of stealth: Ghostly Strike lets the next Ambush skip Stealth (7 s). Macro conditionals
   -- cannot see the buff, so a cast sequence does it: Ghostly Strike, then Ambush, back to
@@ -266,6 +270,7 @@ local OPTIONS = {
   { key = "startAttack", label = "/startattack in the strike macros", macros = true },
   { key = "ghostlyAlone", label = "WS Ghostly: Ghostly Strike alone, no dagger", macros = true },
   { key = "riposte", label = "WS Sinister: Riposte first", macros = true },
+  { key = "hemoDagger", label = "WS Hemorrhage: dagger in first", macros = true },
   { key = "adoptSword", label = "A sword you equip by hand becomes the sword", onTick = function() adoptSword() end },
   { key = "debug", label = "Debug log (/reload saves it)", clearLog = true },
 }
@@ -337,7 +342,7 @@ end
 
 local function buildWindow()
   window = CreateFrame("Frame", "WeaponSwapFrame", UIParent, "BasicFrameTemplateWithInset")
-  window:SetSize(360, 412)
+  window:SetSize(360, 436)
   window:SetPoint("CENTER")
   window:Hide() -- frames start shown; /ws toggles it right after building
   window:SetMovable(true)

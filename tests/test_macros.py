@@ -89,7 +89,7 @@ def run(title, bags, inv, names=True, opts=()):
     st.bags = lua.table_from(bags)
     st.inv = lua.table_from(inv)
     st.names = lua.table_from({DAGGER: "Edward's Knife", SWORD: "Vileblood Scimitar of the 100% Monkey"} if names else {})
-    for k in ("pickPocket", "startAttack", "ghostlyAlone", "riposte"):
+    for k in ("pickPocket", "startAttack", "ghostlyAlone", "riposte", "hemoDagger"):
         g.WeaponSwapDB[k] = True if k in opts else None
     g.edited = lua.table()
     on_event(None, "BAG_UPDATE_DELAYED")
@@ -159,6 +159,16 @@ assert rb["WS Sinister"] == "#showtooltip Sinister Strike\n/cast Riposte\n/cast 
 assert {n: b for n, b in rb.items() if n != "WS Sinister"} == {n: b for n, b in bag_sword.items() if n != "WS Sinister"}
 rh = run("riposte + startAttack, hand mode", {}, {16: SWORD, 17: DAGGER}, opts=("riposte", "startAttack"))
 assert rh["WS Sinister"] == "#showtooltip Sinister Strike\n/startattack\n/cast Riposte\n/cast Sinister Strike\n/equipslot 16 Vileblood Scimitar of the 100% Monkey"
+
+# hemoDagger: the dagger goes in before Hemorrhage and stays; default body unchanged.
+assert bag_sword["WS Hemorrhage"] == "#showtooltip Hemorrhage\n/cast Hemorrhage\n/equipslot [equipped:Daggers] 16 0 7"
+hb = run("hemoDagger, bag mode", {"0 7": DAGGER}, {16: SWORD, 17: SWORD}, opts=("hemoDagger",))
+assert hb["WS Hemorrhage"] == "#showtooltip Hemorrhage\n/equipslot [noequipped:Daggers] 16 0 7\n/cast Hemorrhage"
+assert {n: b for n, b in hb.items() if n != "WS Hemorrhage"} == {n: b for n, b in bag_sword.items() if n != "WS Hemorrhage"}
+hh = run("hemoDagger + startAttack, hand mode", {}, {16: SWORD, 17: DAGGER}, opts=("hemoDagger", "startAttack"))
+assert hh["WS Hemorrhage"] == "#showtooltip Hemorrhage\n/equipslot 16 Edward's Knife\n/startattack\n/cast Hemorrhage"
+hn = run("hemoDagger, nothing in bags", {}, {16: SWORD}, opts=("hemoDagger",))
+assert hn["WS Hemorrhage"] == "#showtooltip Hemorrhage\n/ws dagger\n/cast Hemorrhage"
 
 # adoptSword: a one-hand non-dagger weapon equipped by hand becomes the sword.
 NEW, AXE2H, DAGGER2 = 300, 301, 302
