@@ -109,6 +109,7 @@ def run(title, bags, inv, names=True, opts=()):
 bag_sword = run("bag mode: sword MH, dagger in bag 0 7", {"0 7": DAGGER}, {16: SWORD, 17: SWORD})
 assert all("16 0 7" in b for b in bag_sword.values())
 assert "[noequipped:Daggers] 16 0 7" in bag_sword["WS Ambush"]
+assert bag_sword["WS Garrote"] == "#showtooltip Garrote\n/cast Garrote\n/equipslot [equipped:Daggers] 16 0 7"
 
 two = run("bag mode: dagger MH, sword OH, spare sword in bag 1 3", {"1 3": SWORD}, {16: DAGGER, 17: SWORD})
 assert all("16 1 3" in b for b in two.values())
@@ -116,6 +117,7 @@ assert all("16 1 3" in b for b in two.values())
 hand = run("hand mode: sword MH, dagger OH", {}, {16: SWORD, 17: DAGGER}, opts=("pickPocket", "startAttack"))
 assert hand["WS Ambush"] == "#showtooltip Ambush\n/equipslot 16 Edward's Knife\n/cast [nocombat] Pick Pocket\n/cast Ambush"
 assert hand["WS Sword"] == "/equipslot 16 Vileblood Scimitar of the 100% Monkey"
+assert hand["WS Garrote"] == "#showtooltip Garrote\n/cast [nocombat] Pick Pocket\n/cast Garrote\n/equipslot 16 Vileblood Scimitar of the 100% Monkey"
 assert hand["WS Sinister"].endswith("/equipslot 16 Vileblood Scimitar of the 100% Monkey")
 assert "/startattack\n/cast Sinister Strike" in hand["WS Sinister"]
 assert "/equipslot 16 Edward's Knife\n/startattack [nostealth]\n/cast [stealth] Ambush; Backstab" in hand["WS Backstab"]

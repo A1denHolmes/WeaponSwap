@@ -127,7 +127,10 @@ local MACROS = {
   -- "must be in stealth", no Backstab), so the stealth check is a conditional, not a fallthrough.
   -- Its /startattack is [nostealth]: in stealth an auto attack swing would break it before Ambush.
   { name = "WS Backstab", body = "#showtooltip\n/equipslot [noequipped:Daggers] 16 %s\n/cast [stealth] Ambush; Backstab", fallback = "dagger", startAttack = "[nostealth]" },
-  { name = "WS Ambush", body = "#showtooltip Ambush\n/equipslot [noequipped:Daggers] 16 %s\n/cast Ambush", fallback = "dagger", pickPocket = true },
+  { name = "WS Ambush", body = "#showtooltip Ambush\n/equipslot [noequipped:Daggers] 16 %s\n/cast Ambush", fallback = "dagger", pickPocket = "Ambush" },
+  -- Garrote needs no dagger (kb spell 703: stealthed and behind, damage from Attack Power), so
+  -- it goes first and the sword comes back on the same press, like WS Sinister (Rafael, 2026-11-29).
+  { name = "WS Garrote", body = "#showtooltip Garrote\n/cast Garrote\n/equipslot [equipped:Daggers] 16 %s", fallback = "sword", pickPocket = "Garrote" },
   { name = "WS Sword", body = "/equipslot [equipped:Daggers] 16 %s", fallback = "sword", iconFrom = "sword" },
   -- riposte: "/cast Riposte" goes before the named strike (asked by a CurseForge user,
   -- 2026-11-24; Hemorrhage too, Rafael, 2026-11-28). Not confirmed in game: if a failed /cast
@@ -201,7 +204,7 @@ local function macroBody(m, slot, names)
   if m.alt and WeaponSwapDB[m.alt.key] then m = m.alt end
   local body, startAttack = m.body, m.startAttack
   if m.pickPocket and WeaponSwapDB.pickPocket then
-    body = body:gsub("\n/cast Ambush", "\n/cast [nocombat] Pick Pocket\n/cast Ambush")
+    body = body:gsub("\n/cast " .. m.pickPocket, "\n/cast [nocombat] Pick Pocket\n/cast " .. m.pickPocket)
   end
   if m.riposte and WeaponSwapDB.riposte then
     body = body:gsub("\n/cast " .. m.riposte, "\n/cast Riposte\n/cast " .. m.riposte)
@@ -277,7 +280,7 @@ local OPTIONS = {
   { key = "swordLeaveStealth", label = "Sword when leaving stealth", now = swordIfNotStealthed },
   { key = "swordAfterCombat", label = "Sword when combat ends", now = swordIfNotStealthed },
   { key = "swordAfterOpener", label = "Sword after the opener" },
-  { key = "pickPocket", label = "Pick Pocket before Ambush", macros = true },
+  { key = "pickPocket", label = "Pick Pocket before Ambush and Garrote", macros = true },
   { key = "startAttack", label = "/startattack in the strike macros", macros = true },
   { key = "ghostlyAlone", label = "WS Ghostly: Ghostly Strike alone, no dagger", macros = true },
   { key = "riposte", label = "WS Sinister, WS Hemorrhage: Riposte first", macros = true },
@@ -358,7 +361,7 @@ end
 
 local function buildWindow()
   window = CreateFrame("Frame", "WeaponSwapFrame", UIParent, "BasicFrameTemplateWithInset")
-  window:SetSize(360, 436)
+  window:SetSize(390, 436) -- room for the row of eight macro icons
   window:SetPoint("CENTER")
   window:Hide() -- frames start shown; /ws toggles it right after building
   window:SetMovable(true)

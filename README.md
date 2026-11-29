@@ -36,7 +36,7 @@ with the CurseForge app, or by hand:
 
 1. Type `/ws` to open the window.
 2. Drag your dagger onto the top slot and your sword onto the bottom one.
-3. Click Create / update. This creates seven character macros.
+3. Click Create / update. This creates eight character macros.
 4. Drag the macro icons next to the button onto your action bar.
 5. Tick the automatic swaps you want.
 
@@ -46,12 +46,12 @@ with the CurseForge app, or by hand:
 │       Edward's Knife                        │
 │ [S]  Sword                                  │
 │       Vileblood Scimitar                    │
-│ [Create / update] [B][A][S][SS][H][SD][GS]  │
+│ [Create/update] [B][A][G][S][SS][H][SD][GS] │
 │ ☑ Dagger when entering stealth              │
 │ ☑ Sword when leaving stealth                │
 │ ☑ Sword when combat ends                    │
 │ ☑ Sword after the opener                    │
-│ ☐ Pick Pocket before Ambush                 │
+│ ☐ Pick Pocket before Ambush and Garrote     │
 │ ☐ /startattack in the strike macros         │
 │ ☐ WS Ghostly: Ghostly Strike alone, ...     │
 │ ☐ WS Sinister, WS Hemorrhage: Riposte first │
@@ -69,22 +69,23 @@ Left-click a slot to equip that weapon, right-click to clear it.
 |---|---|
 | WS Backstab | puts the dagger in if it is not there, then Ambush in stealth, Backstab out of it |
 | WS Ambush | puts the dagger in if it is not there, then Ambush |
+| WS Garrote | Garrote, then puts the sword back if the dagger is in |
 | WS Sinister | Sinister Strike, then puts the sword back if the dagger is in |
 | WS Hemorrhage | Hemorrhage, then puts the sword back if the dagger is in |
 | WS Slice | Slice and Dice, then puts the sword back if the dagger is in |
 | WS Sword | puts the sword back |
 | WS Ghostly | out of stealth, Ghostly Strike and puts the dagger in, then Ambush on the next press; in stealth, Ambush |
 
-All seven work in combat. Sinister Strike, Hemorrhage and Slice and Dice do not need a dagger, so
+All eight work in combat. Garrote, Sinister Strike, Hemorrhage and Slice and Dice do not need a dagger, so
 those macros hit first and swap after, on the same press. Backstab and Ambush need the
 dagger first. If the sword is in, the first press swaps and starts the global
 cooldown, and the next press hits.
 
-With "Pick Pocket before Ambush" ticked, WS Ambush casts Pick Pocket and then Ambush
-on the same press: Pick Pocket has no global cooldown. Ambush still needs you behind
-the target; Pick Pocket does not, so from the front only Pick Pocket goes off. On a
-target already robbed or not humanoid, Pick Pocket shows an error and Ambush goes off
-anyway. Turn on Auto Loot.
+With "Pick Pocket before Ambush and Garrote" ticked, WS Ambush and WS Garrote cast Pick
+Pocket and then the opener on the same press: Pick Pocket has no global cooldown. The
+opener still needs you behind the target; Pick Pocket does not, so from the front only
+Pick Pocket goes off. On a target already robbed or not humanoid, Pick Pocket shows an
+error and the opener goes off anyway. Turn on Auto Loot.
 
 With "/startattack in the strike macros" ticked, WS Backstab, WS Sinister, WS Hemorrhage
 and WS Ghostly start auto attack before the strike, so auto attack starts even when the
