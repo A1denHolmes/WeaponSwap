@@ -19,7 +19,7 @@ On WoW Forever, Backstab and Ambush need a dagger in the main hand. Rogue Weapon
 
 1. Type `/ws` to open the window.
 2. Drag your dagger onto the top slot and your sword onto the bottom one.
-3. Click **Create / update**. This creates seven character macros.
+3. Click **Create / update**. This creates eight character macros.
 4. Drag the macro icons from the window onto your action bar.
 5. Tick the automatic swaps you want.
 
@@ -31,6 +31,7 @@ The macros keep themselves up to date. When your bags change or you drag in a ne
 |---|---|
 | WS Backstab | dagger in if needed, then Ambush in stealth, Backstab out of it |
 | WS Ambush | dagger in if needed, then Ambush |
+| WS Garrote | Garrote, then sword back if the dagger is in |
 | WS Sinister | Sinister Strike, then sword back if the dagger is in |
 | WS Hemorrhage | Hemorrhage, then sword back if the dagger is in |
 | WS Slice | Slice and Dice, then sword back if the dagger is in |
