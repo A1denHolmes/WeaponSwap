@@ -24,6 +24,7 @@ STUBS = r"""
 format, tinsert, tremove, strmatch = string.format, table.insert, table.remove, string.match
 date = os.date
 function GetTime() return 0 end
+function GetBuildInfo() return "1.60.1", "71139", "", INTERFACE or 16001 end
 NUM_BAG_SLOTS = 4
 state = { bags = {}, inv = {}, combat = false, stealth = false, macros = {}, picked = {}, names = {}, instant = {} }
 function InCombatLockdown() return state.combat end
@@ -223,4 +224,18 @@ on_event(None, "UPDATE_STEALTH")
 picked = list(g.state.picked.values())
 
 assert picked == ["bag 1 3", "inv 16"]
+
+# Classic Era (1.15.x): Ghostly Strike does not open Ambush there, so no WS Ghostly.
+era = L.LuaRuntime(unpack_returned_tuples=True)
+era.execute("INTERFACE = 11509")
+era.execute(STUBS)
+era.execute(ADDON.read_text(encoding="utf-8"))
+eg = era.globals()
+eg.handlers[2](None, "ADDON_LOADED", "WeaponSwap")
+eg.WeaponSwapDB.dagger, eg.WeaponSwapDB.sword = DAGGER, SWORD
+eg.state.inv = era.table_from({16: SWORD, 17: SWORD})
+eg.state.bags = era.table_from({"0 7": DAGGER})
+eg.handlers[2](None, "BAG_UPDATE_DELAYED")
+era_macros = set(eg.edited)
+assert "WS Ghostly" not in era_macros and "WS Backstab" in era_macros, era_macros
 print("ALL OK")

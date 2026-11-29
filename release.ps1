@@ -45,8 +45,8 @@ $upload = Invoke-RestMethod -Method Post -Headers $headers `
   -Form @{ metadata = $metadata; file = Get-Item $zip }
 "CurseForge file $($upload.id)"
 
-# Wago pulls releases from GitHub (project aNergB62).
-gh release create "v$Version" --title "WeaponSwap $Version" --notes-file $Changelog; Assert-Ok 'gh release'
+# Wago pulls releases from GitHub (project aNergB62); the WowUp Hub installs the zip attached to it.
+gh release create "v$Version" $zip --title "WeaponSwap $Version" --notes-file $Changelog; Assert-Ok 'gh release'
 
 Copy-Item WeaponSwap.lua, WeaponSwap.toc $AddOns
 "v$Version released and copied to $AddOns"

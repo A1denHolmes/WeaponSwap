@@ -19,7 +19,7 @@ in game.
 
 `pwsh -NoProfile -File release.ps1 <version> <changelog.md>`. It runs the test, bumps the `.toc`,
 commits "Release X", tags, pushes, uploads the `git archive` zip to CurseForge, creates the
-GitHub release (Wago project `aNergB62` pulls it) and copies the files into the game. Before running anything heavy, check that the game is not
+GitHub release with the zip attached (Wago project `aNergB62` pulls it, the WowUp Hub installs the zip) and copies the files into the game. Before running anything heavy, check that the game is not
 running (see the global instructions).
 
 ## Debug log

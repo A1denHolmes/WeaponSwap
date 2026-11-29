@@ -151,6 +151,17 @@ local MACROS = {
       body = "#showtooltip Ghostly Strike\n/cast Ghostly Strike\n/equipslot [equipped:Daggers] 16 %s" } },
 }
 
+-- Ghostly Strike opening Ambush out of stealth is a Forever rule. Forever's interface is
+-- 1.60.x (16001); Classic Era is 1.15.x, TBC 2.x, Mists 5.x. On those WS Ghostly and its
+-- option are left out.
+local INTERFACE = select(4, GetBuildInfo())
+local FOREVER = INTERFACE >= 16000 and INTERFACE < 20000
+if not FOREVER then
+  for i = #MACROS, 1, -1 do
+    if MACROS[i].name == "WS Ghostly" then tremove(MACROS, i) end
+  end
+end
+
 local function macroIcon(m)
   local id = m.iconFrom and WeaponSwapDB[m.iconFrom]
   return id and GetItemIcon(id) or "INV_MISC_QUESTIONMARK"
@@ -274,6 +285,11 @@ local OPTIONS = {
   { key = "adoptSword", label = "A sword you equip by hand becomes the sword", onTick = function() adoptSword() end },
   { key = "debug", label = "Debug log (/reload saves it)", clearLog = true },
 }
+if not FOREVER then
+  for i = #OPTIONS, 1, -1 do
+    if OPTIONS[i].key == "ghostlyAlone" then tremove(OPTIONS, i) end
+  end
+end
 
 -- Puts in the weapon the ticked options want right now: after login, /reload, a
 -- loading screen or a resurrection.
