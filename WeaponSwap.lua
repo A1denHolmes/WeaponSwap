@@ -129,14 +129,14 @@ local MACROS = {
   { name = "WS Backstab", body = "#showtooltip\n/equipslot [noequipped:Daggers] 16 %s\n/cast [stealth] Ambush; Backstab", fallback = "dagger", startAttack = "[nostealth]" },
   { name = "WS Ambush", body = "#showtooltip Ambush\n/equipslot [noequipped:Daggers] 16 %s\n/cast Ambush", fallback = "dagger", pickPocket = true },
   { name = "WS Sword", body = "/equipslot [equipped:Daggers] 16 %s", fallback = "sword", iconFrom = "sword" },
-  -- riposte: "/cast Riposte" goes first (asked by a CurseForge user, 2026-11-24). Not confirmed
-  -- in game: if a failed /cast stops the macro here too, Riposte not lit up would stop
-  -- Sinister Strike and the swap on that press.
-  { name = "WS Sinister", body = "#showtooltip Sinister Strike\n/cast Sinister Strike\n/equipslot [equipped:Daggers] 16 %s", fallback = "sword", startAttack = true, riposte = true },
+  -- riposte: "/cast Riposte" goes before the named strike (asked by a CurseForge user,
+  -- 2026-11-24; Hemorrhage too, Rafael, 2026-11-28). Not confirmed in game: if a failed /cast
+  -- stops the macro here too, Riposte not lit up would stop the strike and the swap on that press.
+  { name = "WS Sinister", body = "#showtooltip Sinister Strike\n/cast Sinister Strike\n/equipslot [equipped:Daggers] 16 %s", fallback = "sword", startAttack = true, riposte = "Sinister Strike" },
   -- hemoDagger: Hemorrhage deals 145% weapon damage with a dagger instead of 100% (Wowhead
   -- tooltip), so the dagger goes in first and stays, like WS Backstab.
-  { name = "WS Hemorrhage", body = "#showtooltip Hemorrhage\n/cast Hemorrhage\n/equipslot [equipped:Daggers] 16 %s", fallback = "sword", startAttack = true,
-    alt = { key = "hemoDagger", fallback = "dagger", startAttack = true,
+  { name = "WS Hemorrhage", body = "#showtooltip Hemorrhage\n/cast Hemorrhage\n/equipslot [equipped:Daggers] 16 %s", fallback = "sword", startAttack = true, riposte = "Hemorrhage",
+    alt = { key = "hemoDagger", fallback = "dagger", startAttack = true, riposte = "Hemorrhage",
       body = "#showtooltip Hemorrhage\n/equipslot [noequipped:Daggers] 16 %s\n/cast Hemorrhage" } },
   { name = "WS Slice", body = "#showtooltip Slice and Dice\n/cast Slice and Dice\n/equipslot [equipped:Daggers] 16 %s", fallback = "sword" },
   -- Out of stealth: Ghostly Strike lets the next Ambush skip Stealth (7 s). Macro conditionals
@@ -193,7 +193,7 @@ local function macroBody(m, slot, names)
     body = body:gsub("\n/cast Ambush", "\n/cast [nocombat] Pick Pocket\n/cast Ambush")
   end
   if m.riposte and WeaponSwapDB.riposte then
-    body = body:gsub("\n/cast Sinister Strike", "\n/cast Riposte\n/cast Sinister Strike")
+    body = body:gsub("\n/cast " .. m.riposte, "\n/cast Riposte\n/cast " .. m.riposte)
   end
   -- Before the /cast: a failed /cast stops the macro, and auto attack should start anyway.
   if startAttack and WeaponSwapDB.startAttack then
@@ -269,7 +269,7 @@ local OPTIONS = {
   { key = "pickPocket", label = "Pick Pocket before Ambush", macros = true },
   { key = "startAttack", label = "/startattack in the strike macros", macros = true },
   { key = "ghostlyAlone", label = "WS Ghostly: Ghostly Strike alone, no dagger", macros = true },
-  { key = "riposte", label = "WS Sinister: Riposte first", macros = true },
+  { key = "riposte", label = "WS Sinister, WS Hemorrhage: Riposte first", macros = true },
   { key = "hemoDagger", label = "WS Hemorrhage: dagger in first", macros = true },
   { key = "adoptSword", label = "A sword you equip by hand becomes the sword", onTick = function() adoptSword() end },
   { key = "debug", label = "Debug log (/reload saves it)", clearLog = true },

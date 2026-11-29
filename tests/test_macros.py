@@ -152,13 +152,18 @@ ghh = run("ghostlyAlone, hand mode", {}, {16: SWORD, 17: DAGGER}, opts=("ghostly
 assert ghh["WS Ghostly"] == "#showtooltip Ghostly Strike\n/startattack\n/cast Ghostly Strike\n/equipslot 16 Vileblood Scimitar of the 100% Monkey"
 assert ghh["WS Backstab"] == hand["WS Backstab"], "ghostlyAlone leaves WS Backstab alone"
 
-# riposte: Riposte before Sinister Strike, WS Sinister only; default body unchanged.
+# riposte: Riposte before Sinister Strike and Hemorrhage, those two only; default bodies unchanged.
 assert bag_sword["WS Sinister"] == "#showtooltip Sinister Strike\n/cast Sinister Strike\n/equipslot [equipped:Daggers] 16 0 7"
 rb = run("riposte, bag mode", {"0 7": DAGGER}, {16: SWORD, 17: SWORD}, opts=("riposte",))
 assert rb["WS Sinister"] == "#showtooltip Sinister Strike\n/cast Riposte\n/cast Sinister Strike\n/equipslot [equipped:Daggers] 16 0 7"
-assert {n: b for n, b in rb.items() if n != "WS Sinister"} == {n: b for n, b in bag_sword.items() if n != "WS Sinister"}
+assert rb["WS Hemorrhage"] == "#showtooltip Hemorrhage\n/cast Riposte\n/cast Hemorrhage\n/equipslot [equipped:Daggers] 16 0 7"
+RIPOSTE_MACROS = ("WS Sinister", "WS Hemorrhage")
+assert {n: b for n, b in rb.items() if n not in RIPOSTE_MACROS} == {n: b for n, b in bag_sword.items() if n not in RIPOSTE_MACROS}
 rh = run("riposte + startAttack, hand mode", {}, {16: SWORD, 17: DAGGER}, opts=("riposte", "startAttack"))
 assert rh["WS Sinister"] == "#showtooltip Sinister Strike\n/startattack\n/cast Riposte\n/cast Sinister Strike\n/equipslot 16 Vileblood Scimitar of the 100% Monkey"
+assert rh["WS Hemorrhage"] == "#showtooltip Hemorrhage\n/startattack\n/cast Riposte\n/cast Hemorrhage\n/equipslot 16 Vileblood Scimitar of the 100% Monkey"
+rd = run("riposte + hemoDagger, bag mode", {"0 7": DAGGER}, {16: SWORD, 17: SWORD}, opts=("riposte", "hemoDagger"))
+assert rd["WS Hemorrhage"] == "#showtooltip Hemorrhage\n/equipslot [noequipped:Daggers] 16 0 7\n/cast Riposte\n/cast Hemorrhage"
 
 # hemoDagger: the dagger goes in before Hemorrhage and stays; default body unchanged.
 assert bag_sword["WS Hemorrhage"] == "#showtooltip Hemorrhage\n/cast Hemorrhage\n/equipslot [equipped:Daggers] 16 0 7"

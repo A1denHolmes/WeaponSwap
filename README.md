@@ -54,7 +54,7 @@ with the CurseForge app, or by hand:
 │ ☐ Pick Pocket before Ambush                 │
 │ ☐ /startattack in the strike macros         │
 │ ☐ WS Ghostly: Ghostly Strike alone, ...     │
-│ ☐ WS Sinister: Riposte first                │
+│ ☐ WS Sinister, WS Hemorrhage: Riposte first │
 │ ☐ WS Hemorrhage: dagger in first            │
 │ ☐ A sword you equip by hand becomes the ... │
 │ ☐ Debug log (/reload saves it)              │
@@ -112,10 +112,10 @@ but it and the swap share one press.
 
 Off by default, so an update keeps the macros as they were.
 
-- **WS Sinister: Riposte first.** WS Sinister casts Riposte (Combat talent, lit up after
-  you parry) before Sinister Strike. Not yet confirmed in game: since a failed `/cast`
-  stops the macro on Forever, a press while Riposte is not lit up may stop Sinister Strike
-  and the swap too. If it does, leave this off.
+- **WS Sinister, WS Hemorrhage: Riposte first.** WS Sinister and WS Hemorrhage cast Riposte
+  (Combat talent, lit up after you parry) before their strike. Not yet confirmed in game:
+  since a failed `/cast` stops the macro on Forever, a press while Riposte is not lit up may
+  stop the strike and the swap too. If it does, leave this off.
 
 - **WS Hemorrhage: dagger in first.** WS Hemorrhage puts the dagger in, then Hemorrhage,
   for 145% weapon damage instead of 100%. Like WS Backstab, if the sword is in, the first
