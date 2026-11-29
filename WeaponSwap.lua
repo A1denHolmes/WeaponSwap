@@ -17,6 +17,9 @@
 -- rewrites the macros with that slot out of combat. The automatic swaps run only out
 -- of combat: dagger on entering stealth, sword when combat ends or after a stealth opener,
 -- and whichever the options want after login, a loading screen or a resurrection.
+-- "After a stealth opener" still works: the game reports the opener's cast a moment
+-- before it flags you in combat, so the sword does come back (written in the CurseForge
+-- FAQ, docs/curseforge.md, 2026-11-15). Any later swap in that fight needs a macro.
 -- With the dagger in the off hand and no weapon in the bags there is no bag slot, and
 -- [equipped:Daggers] is true in either hand, so the macros use "/equipslot 16 <name>":
 -- equipping the off-hand weapon in the main hand swaps the two hands. Not yet confirmed
@@ -595,10 +598,11 @@ events:SetScript("OnEvent", function(_, event, arg1, _, spellID)
     if IsStealthed() then
       if WeaponSwapDB.stealthDagger then autoEquip("dagger") end
     elseif WeaponSwapDB.swordLeaveStealth then
-      autoEquip("sword") -- skips in combat, e.g. after an opener
+      autoEquip("sword") -- skips in combat
     end
   elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
-    -- autoEquip skips in combat (Forever blocks it there); swordAfterCombat covers that.
+    -- The opener's cast arrives before combat is flagged, so this swap goes through (see the
+    -- top of the file). autoEquip skips in combat otherwise; swordAfterCombat covers that.
     if WeaponSwapDB.swordAfterOpener and SWAP_BACK_AFTER[spellName(spellID) or ""] then
       autoEquip("sword")
     end
