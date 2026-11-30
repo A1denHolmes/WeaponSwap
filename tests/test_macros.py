@@ -20,6 +20,11 @@ except ImportError:
     import lupa as L
 
 DAGGER, SWORD = 100, 200
+SPELL_NAMES = {
+    53: "Backstab", 703: "Garrote", 921: "Pick Pocket", 1752: "Sinister Strike",
+    5171: "Slice and Dice", 8676: "Ambush", 14251: "Riposte",
+    14278: "Ghostly Strike", 16511: "Hemorrhage",
+}
 STUBS = r"""
 format, tinsert, tremove, strmatch = string.format, table.insert, table.remove, string.match
 date = os.date
@@ -52,7 +57,7 @@ C_Item = {
     if t then return id, nil, nil, t[1], nil, 2, t[2] end
   end,
 }
-C_Spell = { GetSpellInfo = function(id) return { name = "spell" .. id } end }
+C_Spell = { GetSpellName = function(id) return spellNames[id] end }
 function GetMacroIndexByName(name) return 1 end
 function GetMacroInfo(i) return nil, nil, nil end
 edited = {}
@@ -78,6 +83,7 @@ function CreateFrame() return stubFrame() end
 
 lua = L.LuaRuntime(unpack_returned_tuples=True)
 lua.execute(STUBS)
+lua.globals().spellNames = lua.table_from(SPELL_NAMES)
 lua.execute(ADDON.read_text(encoding="utf-8"))
 g = lua.globals()
 on_event = g.handlers[2]  # 1 = energy glow, 2 = main events, 3 = debug
@@ -178,6 +184,30 @@ assert hh["WS Hemorrhage"] == "#showtooltip Hemorrhage\n/equipslot 16 Edward's K
 hn = run("hemoDagger, nothing in bags", {}, {16: SWORD}, opts=("hemoDagger",))
 assert hn["WS Hemorrhage"] == "#showtooltip Hemorrhage\n/ws dagger\n/cast Hemorrhage"
 
+# The same templates keep their order when all spell operands come from the client.
+g.spellNames = lua.table_from({
+    53: "Удар в спину", 703: "Гаррота", 921: "Обшаривание карманов",
+    1752: "Коварный удар", 5171: "Мясорубка", 8676: "Внезапный удар",
+    14251: "Ответный удар", 14278: "Призрачный удар", 16511: "Кровоизлияние",
+})
+ru = run("localized spell names", {"0 7": DAGGER}, {16: SWORD},
+         opts=("pickPocket", "riposte", "startAttack", "hemoDagger"))
+assert ru["WS Ambush"].endswith("/cast [nocombat] Обшаривание карманов\n/cast Внезапный удар")
+assert ru["WS Garrote"].startswith("#showtooltip Гаррота\n/cast [nocombat] Обшаривание карманов\n/cast Гаррота\n")
+assert ru["WS Backstab"].endswith("/startattack [nostealth]\n/cast [stealth] Внезапный удар; Удар в спину")
+assert ru["WS Sinister"].startswith("#showtooltip Коварный удар\n/startattack\n/cast Ответный удар\n/cast Коварный удар\n")
+assert ru["WS Hemorrhage"].endswith("/startattack\n/cast Ответный удар\n/cast Кровоизлияние")
+assert ru["WS Slice"].startswith("#showtooltip Мясорубка\n/cast Мясорубка\n")
+assert "/castsequence [nostealth] reset=7 Призрачный удар, Внезапный удар\n" in ru["WS Ghostly"]
+g.spellNames[8676] = None
+g.edited = lua.table()
+on_event(None, "PLAYER_ENTERING_WORLD")
+assert not any(n in g.edited for n in ("WS Ambush", "WS Backstab", "WS Ghostly"))
+assert g.edited["WS Garrote"] == ru["WS Garrote"]
+g.spellNames = lua.table_from(SPELL_NAMES)
+on_event(None, "SPELLS_CHANGED")
+assert g.edited["WS Ambush"].endswith("/cast [nocombat] Pick Pocket\n/cast Ambush")
+
 # adoptSword: a one-hand non-dagger weapon equipped by hand becomes the sword.
 NEW, AXE2H, DAGGER2 = 300, 301, 302
 g.state.instant = lua.table_from({NEW: lua.table_from(["INVTYPE_WEAPONMAINHAND", 7]),
@@ -231,6 +261,7 @@ assert picked == ["bag 1 3", "inv 16"]
 era = L.LuaRuntime(unpack_returned_tuples=True)
 era.execute("INTERFACE = 11509")
 era.execute(STUBS)
+era.globals().spellNames = era.table_from(SPELL_NAMES)
 era.execute(ADDON.read_text(encoding="utf-8"))
 eg = era.globals()
 eg.handlers[2](None, "ADDON_LOADED", "WeaponSwap")

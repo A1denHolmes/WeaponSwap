@@ -120,31 +120,39 @@ local function equip(role)
   end
 end
 
+local function spellName(id)
+  if C_Spell and C_Spell.GetSpellName then return C_Spell.GetSpellName(id) end
+  if GetSpellInfo then return (GetSpellInfo(id)) end
+  local info = C_Spell and C_Spell.GetSpellInfo and C_Spell.GetSpellInfo(id)
+  return info and info.name
+end
+
 -- Macros -----------------------------------------------------------------------
 
 -- "%s" is the bag slot of the weapon not in the main hand. [equipped:Daggers] tells
 -- the modes apart: the setup is two swords and one dagger.
+-- {spellID} is the localized spell name, without a rank suffix.
 -- alt: the body, fallback and /startattack used while option alt.key is ticked.
 local MACROS = {
   -- A failed "/cast Ambush" out of stealth stops the macro on Forever (Rafael, 2026-11-18:
   -- "must be in stealth", no Backstab), so the stealth check is a conditional, not a fallthrough.
   -- Its /startattack is [nostealth]: in stealth an auto attack swing would break it before Ambush.
-  { name = "WS Backstab", body = "#showtooltip\n/equipslot [noequipped:Daggers] 16 %s\n/cast [stealth] Ambush; Backstab", fallback = "dagger", startAttack = "[nostealth]" },
-  { name = "WS Ambush", body = "#showtooltip Ambush\n/equipslot [noequipped:Daggers] 16 %s\n/cast Ambush", fallback = "dagger", pickPocket = "Ambush" },
+  { name = "WS Backstab", body = "#showtooltip\n/equipslot [noequipped:Daggers] 16 %s\n/cast [stealth] {8676}; {53}", fallback = "dagger", startAttack = "[nostealth]" },
+  { name = "WS Ambush", body = "#showtooltip {8676}\n/equipslot [noequipped:Daggers] 16 %s\n/cast {8676}", fallback = "dagger", pickPocket = true },
   -- Garrote needs no dagger (kb spell 703: stealthed and behind, damage from Attack Power), so
   -- it goes first and the sword comes back on the same press, like WS Sinister (Rafael, 2026-11-29).
-  { name = "WS Garrote", body = "#showtooltip Garrote\n/cast Garrote\n/equipslot [equipped:Daggers] 16 %s", fallback = "sword", pickPocket = "Garrote" },
+  { name = "WS Garrote", body = "#showtooltip {703}\n/cast {703}\n/equipslot [equipped:Daggers] 16 %s", fallback = "sword", pickPocket = true },
   { name = "WS Sword", body = "/equipslot [equipped:Daggers] 16 %s", fallback = "sword", iconFrom = "sword" },
   -- riposte: "/cast Riposte" goes before the named strike (asked by a CurseForge user,
   -- 2026-11-24; Hemorrhage too, Rafael, 2026-11-28). Not confirmed in game: if a failed /cast
   -- stops the macro here too, Riposte not lit up would stop the strike and the swap on that press.
-  { name = "WS Sinister", body = "#showtooltip Sinister Strike\n/cast Sinister Strike\n/equipslot [equipped:Daggers] 16 %s", fallback = "sword", startAttack = true, riposte = "Sinister Strike" },
+  { name = "WS Sinister", body = "#showtooltip {1752}\n/cast {1752}\n/equipslot [equipped:Daggers] 16 %s", fallback = "sword", startAttack = true, riposte = true },
   -- hemoDagger: Hemorrhage deals 145% weapon damage with a dagger instead of 100% (Wowhead
   -- tooltip), so the dagger goes in first and stays, like WS Backstab.
-  { name = "WS Hemorrhage", body = "#showtooltip Hemorrhage\n/cast Hemorrhage\n/equipslot [equipped:Daggers] 16 %s", fallback = "sword", startAttack = true, riposte = "Hemorrhage",
-    alt = { key = "hemoDagger", fallback = "dagger", startAttack = true, riposte = "Hemorrhage",
-      body = "#showtooltip Hemorrhage\n/equipslot [noequipped:Daggers] 16 %s\n/cast Hemorrhage" } },
-  { name = "WS Slice", body = "#showtooltip Slice and Dice\n/cast Slice and Dice\n/equipslot [equipped:Daggers] 16 %s", fallback = "sword" },
+  { name = "WS Hemorrhage", body = "#showtooltip {16511}\n/cast {16511}\n/equipslot [equipped:Daggers] 16 %s", fallback = "sword", startAttack = true, riposte = true,
+    alt = { key = "hemoDagger", fallback = "dagger", startAttack = true, riposte = true,
+      body = "#showtooltip {16511}\n/equipslot [noequipped:Daggers] 16 %s\n/cast {16511}" } },
+  { name = "WS Slice", body = "#showtooltip {5171}\n/cast {5171}\n/equipslot [equipped:Daggers] 16 %s", fallback = "sword" },
   -- Out of stealth: Ghostly Strike lets the next Ambush skip Stealth (7 s). Macro conditionals
   -- cannot see the buff, so a cast sequence does it: Ghostly Strike, then Ambush, back to
   -- Ghostly Strike after 7 s without a press. Ghostly Strike comes before the swap, like
@@ -152,9 +160,9 @@ local MACROS = {
   -- /startattack is [nostealth], as in WS Backstab.
   -- ghostlyAlone: solo the target faces you, and Ambush needs you behind it even with the
   -- Ghostly Strike buff, so it is Ghostly Strike alone and the sword back, like WS Sinister.
-  { name = "WS Ghostly", body = "#showtooltip\n/cast [stealth] Ambush\n/castsequence [nostealth] reset=7 Ghostly Strike, Ambush\n/equipslot [noequipped:Daggers] 16 %s", fallback = "dagger", startAttack = "[nostealth]",
+  { name = "WS Ghostly", body = "#showtooltip\n/cast [stealth] {8676}\n/castsequence [nostealth] reset=7 {14278}, {8676}\n/equipslot [noequipped:Daggers] 16 %s", fallback = "dagger", startAttack = "[nostealth]",
     alt = { key = "ghostlyAlone", fallback = "sword", startAttack = true,
-      body = "#showtooltip Ghostly Strike\n/cast Ghostly Strike\n/equipslot [equipped:Daggers] 16 %s" } },
+      body = "#showtooltip {14278}\n/cast {14278}\n/equipslot [equipped:Daggers] 16 %s" } },
 }
 
 -- Ghostly Strike opening Ambush out of stealth is a Forever rule. Forever's interface is
@@ -207,25 +215,36 @@ local function macroBody(m, slot, names)
   if m.alt and WeaponSwapDB[m.alt.key] then m = m.alt end
   local body, startAttack = m.body, m.startAttack
   if m.pickPocket and WeaponSwapDB.pickPocket then
-    body = body:gsub("\n/cast " .. m.pickPocket, "\n/cast [nocombat] Pick Pocket\n/cast " .. m.pickPocket)
+    body = body:gsub("\n/cast ", "\n/cast [nocombat] {921}\n/cast ", 1)
   end
   if m.riposte and WeaponSwapDB.riposte then
-    body = body:gsub("\n/cast " .. m.riposte, "\n/cast Riposte\n/cast " .. m.riposte)
+    body = body:gsub("\n/cast ", "\n/cast {14251}\n/cast ", 1)
   end
   -- Before the /cast: a failed /cast stops the macro, and auto attack should start anyway.
   if startAttack and WeaponSwapDB.startAttack then
     local cond = startAttack == true and "" or " " .. startAttack
     body = body:gsub("\n/cast ", "\n/startattack" .. cond .. "\n/cast ", 1)
   end
-  if slot then return body:format(slot) end
-  -- One weapon per hand: no conditional, since equipping the weapon already in the main
-  -- hand there changes nothing.
+  -- Resolve the weapon operand before inserting any spell or item names.
   local name = names and names[m.fallback]
-  if name then
-    return (body:gsub("/equipslot %b[] 16 %%s", function() return "/equipslot 16 " .. name end))
+  if slot then
+    body = body:format(slot)
+  elseif name then
+    -- One weapon per hand: the dagger condition would match either hand.
+    body = body:gsub("/equipslot %b[] 16 %%s", "/equipslot 16 {item}")
+  else
+    -- No weapon in the bags: /ws works out of combat only.
+    body = body:gsub("/equipslot %b[] 16 %%s", "/ws " .. m.fallback)
   end
-  -- No weapon in the bags: /ws works out of combat only.
-  return (body:gsub("/equipslot %b[] 16 %%s", "/ws " .. m.fallback))
+  local missing
+  body = body:gsub("{(%w+)}", function(token)
+    if token == "item" then return name end
+    local localized = spellName(tonumber(token))
+    if not localized then missing = token end
+    return localized
+  end)
+  if missing then return nil, "spell name unavailable for " .. missing end
+  return body
 end
 
 -- Rewrites existing macros whose bag slot changed. Out of combat only.
@@ -235,7 +254,7 @@ local function updateMacros()
   for _, m in ipairs(MACROS) do
     local index = GetMacroIndexByName(m.name)
     local body = macroBody(m, slot, names)
-    if index > 0 and select(3, GetMacroInfo(index)) ~= body then
+    if body and index > 0 and select(3, GetMacroInfo(index)) ~= body then
       EditMacro(index, m.name, macroIcon(m), body)
     end
   end
@@ -250,8 +269,10 @@ local function createMacros()
   local slot, names = swapSlot(), handNames()
   for _, m in ipairs(MACROS) do
     local index = GetMacroIndexByName(m.name)
-    local body = macroBody(m, slot, names)
-    if index > 0 then
+    local body, reason = macroBody(m, slot, names)
+    if not body then
+      say("could not write " .. m.name .. ": " .. reason .. ".")
+    elseif index > 0 then
       EditMacro(index, m.name, macroIcon(m), body)
     elseif not CreateMacro(m.name, macroIcon(m), body, true) then
       say("could not create " .. m.name .. ": character macro slots are full.")
@@ -313,12 +334,6 @@ end
 -- Stealth openers. Cheap Shot and Garrote do not need the dagger (Wowhead tooltips,
 -- 2026-11-16), but stealth put it in, so the sword comes back after them too.
 local SWAP_BACK_AFTER = { Backstab = true, Ambush = true, ["Cheap Shot"] = true, Garrote = true }
-
-local function spellName(id)
-  if GetSpellInfo then return (GetSpellInfo(id)) end
-  local info = C_Spell.GetSpellInfo(id)
-  return info and info.name
-end
 
 local function refresh()
   if not window then return end
@@ -579,6 +594,7 @@ events:RegisterEvent("GET_ITEM_INFO_RECEIVED") -- names load lazily from the ser
 events:RegisterEvent("UPDATE_STEALTH")
 events:RegisterEvent("PLAYER_REGEN_ENABLED") -- combat ended
 events:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
+events:RegisterEvent("SPELLS_CHANGED")
 events:RegisterEvent("BAG_UPDATE_DELAYED") -- bag slots moved: rewrite the macros
 events:RegisterEvent("PLAYER_EQUIPMENT_CHANGED") -- a weapon moved to or from the off hand
 events:RegisterEvent("PLAYER_ENTERING_WORLD") -- login, /reload, loading screens
@@ -606,7 +622,7 @@ events:SetScript("OnEvent", function(_, event, arg1, _, spellID)
     if WeaponSwapDB.swordAfterOpener and SWAP_BACK_AFTER[spellName(spellID) or ""] then
       autoEquip("sword")
     end
-  elseif event == "BAG_UPDATE_DELAYED" or event == "PLAYER_EQUIPMENT_CHANGED" then
+  elseif event == "BAG_UPDATE_DELAYED" or event == "PLAYER_EQUIPMENT_CHANGED" or event == "SPELLS_CHANGED" then
     if event == "PLAYER_EQUIPMENT_CHANGED" and arg1 == MAIN_HAND then adoptSword() end
     updateMacros()
   elseif event == "GET_ITEM_INFO_RECEIVED" then
@@ -615,6 +631,7 @@ events:SetScript("OnEvent", function(_, event, arg1, _, spellID)
     if window and window:IsShown() then refresh() end
   elseif event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST" then
     settle()
+    if event == "PLAYER_ENTERING_WORLD" then updateMacros() end
   elseif event == "PLAYER_REGEN_ENABLED" then
     updateMacros()
     if WeaponSwapDB.stealthDagger and IsStealthed() then
