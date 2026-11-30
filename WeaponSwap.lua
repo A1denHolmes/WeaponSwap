@@ -129,7 +129,7 @@ end
 
 -- Macros -----------------------------------------------------------------------
 
--- {swap} equips the weapon in the given role; {spellID} is its localized spell name
+-- {swap} equips the weapon in the given role. {spellID} is the localized spell name
 -- without a rank suffix.
 -- alt: the body, fallback and /startattack used while option alt.key is ticked.
 local MACROS = {
@@ -206,14 +206,14 @@ local function handNames()
   if dagger and sword then return { dagger = dagger, sword = sword } end
 end
 
--- Pick Pocket before Ambush, on one press: it has no global cooldown, and the debug log
--- (2026-11-16) shows "/cast Pick Pocket" + "/cast Sap" landing both on the same press.
--- Ambush still needs you behind the target, Pick Pocket does not. [nocombat] skips it
--- after Vanish, where it fails.
 local MAX_MACRO_BYTES = 255
 local WEAPON_CLASS, DAGGER_SUBCLASS = 2, 15
 local GetItemSubClassInfo = (C_Item and C_Item.GetItemSubClassInfo) or GetItemSubClassInfo
 
+-- Pick Pocket before Ambush, on one press: it has no global cooldown, and the debug log
+-- (2026-11-16) shows "/cast Pick Pocket" + "/cast Sap" landing both on the same press.
+-- Ambush still needs you behind the target, Pick Pocket does not. [nocombat] skips it
+-- after Vanish, where it fails.
 local function macroBody(m, slot, names)
   if m.alt and WeaponSwapDB[m.alt.key] then m = m.alt end
   local body, startAttack = m.body, m.startAttack
@@ -357,7 +357,30 @@ end
 
 -- Stealth openers. Cheap Shot and Garrote do not need the dagger (Wowhead tooltips,
 -- 2026-11-16), but stealth put it in, so the sword comes back after them too.
-local SWAP_BACK_AFTER = { Backstab = true, Ambush = true, ["Cheap Shot"] = true, Garrote = true }
+-- List the Forever spell IDs in rank order, including the Backstab book at level 60.
+local AMBUSH = { 8676, 8724, 8725, 11267, 11268, 11269 }
+local BACKSTAB = { 53, 2589, 2590, 2591, 8721, 11279, 11280, 11281, 25300 }
+local CHEAP_SHOT = { 1833 }
+local GARROTE = { 703, 8631, 8632, 8633, 11289, 11290 }
+local OPENER_RANKS = { AMBUSH, BACKSTAB, CHEAP_SHOT, GARROTE }
+local SWAP_BACK_AFTER = {}
+for _, ranks in ipairs(OPENER_RANKS) do
+  for _, id in ipairs(ranks) do SWAP_BACK_AFTER[id] = true end
+end
+
+local function isOpener(spellID)
+  if issecretvalue and issecretvalue(spellID) then return false end
+  if SWAP_BACK_AFTER[spellID] then return true end
+  if not FOREVER and spellID then
+    -- Other clients may have additional ranks of these same spells.
+    local name = spellName(spellID)
+    if name then
+      for _, ranks in ipairs(OPENER_RANKS) do
+        if name == spellName(ranks[1]) then return true end
+      end
+    end
+  end
+end
 
 local function refresh()
   if not window then return end
@@ -514,18 +537,24 @@ end
 -- game fills it (the button lights up) once energy reaches the opener's cost.
 -- Blizzard's action bars only.
 
-local OPENERS = { ["WS Backstab"] = "Backstab", ["WS Ambush"] = "Ambush" }
+local OPENERS = { ["WS Backstab"] = BACKSTAB, ["WS Ambush"] = AMBUSH }
+local IsSpellKnown = (C_SpellBook and C_SpellBook.IsSpellKnown) or IsSpellKnown
 local ENERGY = Enum and Enum.PowerType and Enum.PowerType.Energy or 3
 local BAR_PREFIXES = { "ActionButton", "MultiBarBottomLeftButton", "MultiBarBottomRightButton",
   "MultiBarRightButton", "MultiBarLeftButton", "MultiBar5Button", "MultiBar6Button", "MultiBar7Button" }
 local glows = {} -- button -> status bar
 local glowBroken -- set when the game refuses, so it fails once instead of every tick
 
-local function energyCost(spell)
+local function energyCost(ranks)
   local GetCost = (C_Spell and C_Spell.GetSpellPowerCost) or GetSpellPowerCost
-  local costs = GetCost and GetCost(spell)
-  for _, c in ipairs(costs or {}) do
-    if c.type == ENERGY then return c.cost end
+  if not GetCost then return end
+  for i = #ranks, 1, -1 do
+    if IsSpellKnown and IsSpellKnown(ranks[i]) then
+      for _, c in ipairs(GetCost(ranks[i]) or {}) do
+        if c.type == ENERGY then return c.cost end
+      end
+      return
+    end
   end
 end
 
@@ -549,10 +578,10 @@ end
 -- Shows the glow on WS Backstab / WS Ambush while the sword is in.
 local function updateGlow(button, bar)
   local action = button.action
-  local spell = action and GetActionInfo(action) == "macro" and OPENERS[GetActionText(action) or ""]
-  local cost = spell and energyCost(spell)
+  local ranks = action and GetActionInfo(action) == "macro" and OPENERS[GetActionText(action) or ""]
+  local cost = ranks and energyCost(ranks)
   if not cost or not WeaponSwapDB or GetInventoryItemID("player", MAIN_HAND) == WeaponSwapDB.dagger
-      or (spell == "Ambush" and not IsStealthed()) then
+      or (ranks == AMBUSH and not IsStealthed()) then
     bar:Hide()
     return
   end
@@ -576,6 +605,7 @@ end
 
 local glowEvents = CreateFrame("Frame")
 glowEvents:RegisterEvent("PLAYER_LOGIN")
+glowEvents:RegisterEvent("SPELLS_CHANGED")
 glowEvents:RegisterUnitEvent("UNIT_POWER_FREQUENT", "player")
 glowEvents:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
 glowEvents:RegisterEvent("UPDATE_STEALTH")
@@ -643,7 +673,7 @@ events:SetScript("OnEvent", function(_, event, arg1, _, spellID)
   elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
     -- The opener's cast arrives before combat is flagged, so this swap goes through (see the
     -- top of the file). autoEquip skips in combat otherwise; swordAfterCombat covers that.
-    if WeaponSwapDB.swordAfterOpener and SWAP_BACK_AFTER[spellName(spellID) or ""] then
+    if WeaponSwapDB.swordAfterOpener and isOpener(spellID) then
       autoEquip("sword")
     end
   elseif event == "BAG_UPDATE_DELAYED" or event == "PLAYER_EQUIPMENT_CHANGED" or event == "SPELLS_CHANGED" then
@@ -686,7 +716,11 @@ debug:SetScript("OnEvent", function(_, event, a, b, c)
   elseif event == "ITEM_LOCK_CHANGED" then
     log("%s bag %s slot %s", event, tostring(a), tostring(b))
   elseif event == "UNIT_SPELLCAST_SUCCEEDED" or event == "UNIT_SPELLCAST_FAILED" then
-    log("%s %s", event, tostring(c and spellName(c) or c))
+    if issecretvalue and issecretvalue(c) then
+      log("%s <secret>", event)
+    else
+      log("%s %s", event, tostring(c and spellName(c) or c))
+    end
   else
     log("%s", event)
   end

@@ -62,6 +62,7 @@ C_Item = {
   end,
 }
 C_Spell = { GetSpellName = function(id) return spellNames[id] end }
+C_SpellBook = { IsSpellKnown = function(id) return state.known and state.known[id] end }
 daggerType = "Daggers"
 function GetMacroIndexByName(name) return state.create and 0 or 1 end
 function GetMacroInfo(i) return nil, nil, nil end
@@ -307,6 +308,59 @@ on_event(None, "UPDATE_STEALTH")
 picked = list(g.state.picked.values())
 
 assert picked == ["bag 1 3", "inv 16"]
+
+# Neither the opener IDs nor the swap depend on a spell name being available.
+g.WeaponSwapDB.swordAfterOpener = True
+for spell_id in (53, 25300, 8676, 11269, 1833, 703, 11290):
+    g.state.picked = lua.table()
+    on_event(None, "UNIT_SPELLCAST_SUCCEEDED", "player", "cast", spell_id)
+    assert list(g.state.picked.values()) == ["bag 1 3", "inv 16"], spell_id
+g.state.picked = lua.table()
+on_event(None, "UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1752)
+on_event(None, "UNIT_SPELLCAST_SUCCEEDED", "player", "cast", None)
+assert not list(g.state.picked.values())
+g.state.combat = True
+on_event(None, "UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 11269)
+assert not list(g.state.picked.values())
+g.state.combat = False
+
+# The energy glow queries the newest learned rank and refreshes when it changes.
+lua.execute(r"""
+C_Spell.GetSpellPowerCost = function(id)
+  state.costID = id
+  return { { type = 3, cost = 60 } }
+end
+ActionButton1 = { action = 1, icon = {}, GetFrameLevel = function() return 1 end }
+function GetActionInfo() return "macro" end
+function GetActionText() return state.actionText end
+function UnitPower() return 60 end
+local CreateStubFrame = CreateFrame
+function CreateFrame(kind, ...)
+  local frame = CreateStubFrame(kind, ...)
+  if kind == "StatusBar" then
+    state.glow = frame
+    function frame:SetMinMaxValues(low, high) self.cost = high end
+    function frame:Show() self.shown = true end
+    function frame:Hide() self.shown = false end
+  end
+  return frame
+end
+""")
+g.state.actionText = "WS Backstab"
+g.state.inv = lua.table_from({16: SWORD})
+g.state.known = lua.table_from({53: True, 11281: True})
+g.handlers[1](None, "PLAYER_LOGIN")
+assert g.state.costID == 11281 and g.state.glow.shown and g.state.glow.cost == 60
+g.state.known[25300] = True
+g.handlers[1](None, "SPELLS_CHANGED")
+assert g.state.costID == 25300
+g.state.actionText = "WS Ambush"
+g.state.known[11269] = True
+g.handlers[1](None, "UPDATE_STEALTH")
+assert g.state.costID == 11269 and not g.state.glow.shown
+g.state.stealth = True
+g.handlers[1](None, "UPDATE_STEALTH")
+assert g.state.glow.shown
 
 # Classic Era (1.15.x): Ghostly Strike does not open Ambush there, so no WS Ghostly.
 era = L.LuaRuntime(unpack_returned_tuples=True)
