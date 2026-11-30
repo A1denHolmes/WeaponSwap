@@ -50,6 +50,10 @@ C_Container = {
 }
 C_Item = {
   GetItemInfo = function(id) return state.names[id] end,
+  GetItemSubClassInfo = function(classID, subclassID)
+    assert(classID == 2 and subclassID == 15)
+    return daggerType
+  end,
   GetItemIconByID = function(id) return "icon" .. id end,
   EquipItemByName = function() end,
   GetItemInfoInstant = function(id)
@@ -58,21 +62,35 @@ C_Item = {
   end,
 }
 C_Spell = { GetSpellName = function(id) return spellNames[id] end }
-function GetMacroIndexByName(name) return 1 end
+daggerType = "Daggers"
+function GetMacroIndexByName(name) return state.create and 0 or 1 end
 function GetMacroInfo(i) return nil, nil, nil end
 edited = {}
 function EditMacro(i, name, icon, body) edited[name] = body end
-function CreateMacro() return 1 end
+function CreateMacro(name, icon, body, perCharacter)
+  assert(perCharacter)
+  edited[name] = body
+  return 1
+end
 function hooksecurefunc() end
 SlashCmdList = {}
 UISpecialFrames = {}
-DEFAULT_CHAT_FRAME = { AddMessage = function(_, m) end }
+chat = {}
+DEFAULT_CHAT_FRAME = { AddMessage = function(_, m) tinsert(chat, m) end }
 handlers = {}
 local function stubFrame()
-  local f = {}
+  local f, scripts = {}, {}
   setmetatable(f, { __index = function(t, k)
     if k == "SetScript" then
-      return function(self, what, fn) if what == "OnEvent" then tinsert(handlers, fn) end end
+      return function(self, what, fn)
+        scripts[what] = fn
+        if what == "OnEvent" then tinsert(handlers, fn) end
+        if what == "OnClick" and self.text == "Create / update" then createMacrosClick = fn end
+      end
+    elseif k == "GetScript" then
+      return function(_, what) return scripts[what] end
+    elseif k == "SetText" then
+      return function(self, value) self.text = value end
     end
     return function() return stubFrame() end
   end })
@@ -105,9 +123,9 @@ def run(title, bags, inv, names=True, opts=()):
     for name in sorted(g.edited):
         body = g.edited[name]
         if VERBOSE:
-            print(f"-- {name} ({len(body)} chars)")
+            print(f"-- {name} ({len(body.encode('utf-8'))} bytes)")
             print(body)
-        assert len(body) <= 255, name
+        assert len(body.encode("utf-8")) <= 255, name
         assert "%s" not in body, name
     return {n: g.edited[n] for n in g.edited}
 
@@ -190,6 +208,7 @@ g.spellNames = lua.table_from({
     1752: "Коварный удар", 5171: "Мясорубка", 8676: "Внезапный удар",
     14251: "Ответный удар", 14278: "Призрачный удар", 16511: "Кровоизлияние",
 })
+g.daggerType = "Кинжалы"
 ru = run("localized spell names", {"0 7": DAGGER}, {16: SWORD},
          opts=("pickPocket", "riposte", "startAttack", "hemoDagger"))
 assert ru["WS Ambush"].endswith("/cast [nocombat] Обшаривание карманов\n/cast Внезапный удар")
@@ -199,14 +218,46 @@ assert ru["WS Sinister"].startswith("#showtooltip Коварный удар\n/st
 assert ru["WS Hemorrhage"].endswith("/startattack\n/cast Ответный удар\n/cast Кровоизлияние")
 assert ru["WS Slice"].startswith("#showtooltip Мясорубка\n/cast Мясорубка\n")
 assert "/castsequence [nostealth] reset=7 Призрачный удар, Внезапный удар\n" in ru["WS Ghostly"]
+assert "[noequipped:Кинжалы] 16 0 7" in ru["WS Ambush"]
+assert "[equipped:Кинжалы] 16 0 7" in ru["WS Sinister"]
+assert all("Daggers" not in body for body in ru.values())
 g.spellNames[8676] = None
 g.edited = lua.table()
 on_event(None, "PLAYER_ENTERING_WORLD")
 assert not any(n in g.edited for n in ("WS Ambush", "WS Backstab", "WS Ghostly"))
 assert g.edited["WS Garrote"] == ru["WS Garrote"]
 g.spellNames = lua.table_from(SPELL_NAMES)
+g.daggerType = "Daggers"
 on_event(None, "SPELLS_CHANGED")
 assert g.edited["WS Ambush"].endswith("/cast [nocombat] Pick Pocket\n/cast Ambush")
+
+# In hand mode, the limit depends on the actual UTF-8 item name.
+run("prepare for byte-limit test", {}, {16: DAGGER, 17: SWORD})
+remaining = 255 - len("/equipslot 16 ")
+sword = "Я" * (remaining // 2) + "x" * (remaining % 2)
+g.state.names[SWORD] = sword
+g.edited = lua.table()
+on_event(None, "BAG_UPDATE_DELAYED")
+assert g.edited["WS Sword"] == "/equipslot 16 " + sword
+assert len(g.edited["WS Sword"].encode("utf-8")) == 255
+g.state.names[SWORD] = sword + "x"
+g.edited, g.chat = lua.table(), lua.table()
+on_event(None, "BAG_UPDATE_DELAYED")
+on_event(None, "BAG_UPDATE_DELAYED")
+assert "WS Sword" not in g.edited and "WS Backstab" in g.edited
+assert sum("WS Sword: macro uses 256 bytes" in m for m in g.chat.values()) == 1
+g.SlashCmdList.WEAPONSWAP("")
+g.state.create = True
+g.edited, g.chat = lua.table(), lua.table()
+g.createMacrosClick()
+assert "WS Sword" not in g.edited and "WS Backstab" in g.edited
+assert any("WS Sword: macro uses 256 bytes" in m for m in g.chat.values())
+assert not any("macros ready" in m for m in g.chat.values())
+g.state.create = False
+g.daggerType = None
+assert run("bag mode without a subclass name", {"0 7": DAGGER}, {16: SWORD}) == {}
+assert "WS Sword" in run("hand mode does not need a subclass name", {}, {16: DAGGER, 17: SWORD})
+g.daggerType = "Daggers"
 
 # adoptSword: a one-hand non-dagger weapon equipped by hand becomes the sword.
 NEW, AXE2H, DAGGER2 = 300, 301, 302
