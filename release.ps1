@@ -40,6 +40,7 @@ if (git status --porcelain) { throw 'working tree is not clean: commit or stash 
 if ((git branch --show-current) -ne 'main') { throw 'not on main' }
 if (git tag --list $tag) { throw "tag $tag already exists" }
 
+& "$PSScriptRoot/tests/test_release.ps1"
 gh auth status --active --hostname github.com *> $null; Assert-Ok 'GitHub authentication'
 $token = (Get-Content -Raw $TokenFile).Trim()
 if (-not $token) { throw 'CurseForge token is empty' }
