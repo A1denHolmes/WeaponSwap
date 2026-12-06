@@ -90,7 +90,7 @@ def run(title, bags, inv, names=True, opts=()):
     st.bags = lua.table_from(bags)
     st.inv = lua.table_from(inv)
     st.names = lua.table_from({DAGGER: "Edward's Knife", SWORD: "Vileblood Scimitar of the 100% Monkey"} if names else {})
-    for k in ("pickPocket", "startAttack", "ghostlyAlone", "riposte", "hemoDagger"):
+    for k in ("pickPocket", "startAttack", "ghostlyAlone", "ghostlyGarrote", "riposte", "hemoDagger"):
         g.WeaponSwapDB[k] = True if k in opts else None
     g.edited = lua.table()
     on_event(None, "BAG_UPDATE_DELAYED")
@@ -154,6 +154,18 @@ assert gh["WS Ghostly"] == "#showtooltip Ghostly Strike\n/startattack\n/cast Gho
 ghh = run("ghostlyAlone, hand mode", {}, {16: SWORD, 17: DAGGER}, opts=("ghostlyAlone", "startAttack"))
 assert ghh["WS Ghostly"] == "#showtooltip Ghostly Strike\n/startattack\n/cast Ghostly Strike\n/equipslot 16 Vileblood Scimitar of the 100% Monkey"
 assert ghh["WS Backstab"] == hand["WS Backstab"], "ghostlyAlone leaves WS Backstab alone"
+
+# ghostlyGarrote: Ghostly Strike then Garrote, no swap, the same body in every weapon setup.
+GG = "#showtooltip\n/castsequence reset=7 Ghostly Strike, Garrote"
+gg_bodies = [
+    run("ghostlyGarrote, bag mode", {"0 7": DAGGER}, {16: SWORD, 17: SWORD}, opts=("ghostlyGarrote",)),
+    run("ghostlyGarrote, hand mode", {}, {16: SWORD, 17: DAGGER}, opts=("ghostlyGarrote",)),
+    run("ghostlyGarrote, nothing in bags", {}, {16: SWORD}, opts=("ghostlyGarrote",)),
+]
+assert all(b["WS Ghostly"] == GG for b in gg_bodies)
+assert {n: b for n, b in gg_bodies[0].items() if n != "WS Ghostly"} == {n: b for n, b in bag_sword.items() if n != "WS Ghostly"}
+ggs = run("ghostlyGarrote + startAttack", {"0 7": DAGGER}, {16: SWORD, 17: SWORD}, opts=("ghostlyGarrote", "startAttack"))
+assert ggs["WS Ghostly"] == "#showtooltip\n/startattack\n/castsequence reset=7 Ghostly Strike, Garrote"
 
 # riposte: Riposte before Sinister Strike and Hemorrhage, those two only; default bodies unchanged.
 assert bag_sword["WS Sinister"] == "#showtooltip Sinister Strike\n/cast Sinister Strike\n/equipslot [equipped:Daggers] 16 0 7"

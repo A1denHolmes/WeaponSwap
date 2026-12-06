@@ -124,7 +124,8 @@ end
 
 -- "%s" is the bag slot of the weapon not in the main hand. [equipped:Daggers] tells
 -- the modes apart: the setup is two swords and one dagger.
--- alt: the body, fallback and /startattack used while option alt.key is ticked.
+-- alts: the body, fallback and /startattack used while option alt.key is ticked (the first
+-- ticked one wins; the window unticks the others).
 local MACROS = {
   -- A failed "/cast Ambush" out of stealth stops the macro on Forever (Rafael, 2026-11-18:
   -- "must be in stealth", no Backstab), so the stealth check is a conditional, not a fallthrough.
@@ -142,8 +143,8 @@ local MACROS = {
   -- hemoDagger: Hemorrhage deals 145% weapon damage with a dagger instead of 100% (Wowhead
   -- tooltip), so the dagger goes in first and stays, like WS Backstab.
   { name = "WS Hemorrhage", body = "#showtooltip Hemorrhage\n/cast Hemorrhage\n/equipslot [equipped:Daggers] 16 %s", fallback = "sword", startAttack = true, riposte = "Hemorrhage",
-    alt = { key = "hemoDagger", fallback = "dagger", startAttack = true, riposte = "Hemorrhage",
-      body = "#showtooltip Hemorrhage\n/equipslot [noequipped:Daggers] 16 %s\n/cast Hemorrhage" } },
+    alts = { { key = "hemoDagger", fallback = "dagger", startAttack = true, riposte = "Hemorrhage",
+      body = "#showtooltip Hemorrhage\n/equipslot [noequipped:Daggers] 16 %s\n/cast Hemorrhage" } } },
   { name = "WS Slice", body = "#showtooltip Slice and Dice\n/cast Slice and Dice\n/equipslot [equipped:Daggers] 16 %s", fallback = "sword" },
   -- Out of stealth: Ghostly Strike lets the next Ambush skip Stealth (7 s). Macro conditionals
   -- cannot see the buff, so a cast sequence does it: Ghostly Strike, then Ambush, back to
@@ -152,9 +153,16 @@ local MACROS = {
   -- /startattack is [nostealth], as in WS Backstab.
   -- ghostlyAlone: solo the target faces you, and Ambush needs you behind it even with the
   -- Ghostly Strike buff, so it is Ghostly Strike alone and the sword back, like WS Sinister.
+  -- ghostlyGarrote: the buff opens Garrote too, and with Dirty Deeds Garrote needs no position,
+  -- so solo the sequence is Ghostly Strike, then Garrote (Rafael, 2026-12-06: Ambush opener,
+  -- Ghostly Strike, Garrote). No swap: it hits with the weapon in hand, dagger or sword.
   { name = "WS Ghostly", body = "#showtooltip\n/cast [stealth] Ambush\n/castsequence [nostealth] reset=7 Ghostly Strike, Ambush\n/equipslot [noequipped:Daggers] 16 %s", fallback = "dagger", startAttack = "[nostealth]",
-    alt = { key = "ghostlyAlone", fallback = "sword", startAttack = true,
-      body = "#showtooltip Ghostly Strike\n/cast Ghostly Strike\n/equipslot [equipped:Daggers] 16 %s" } },
+    alts = {
+      { key = "ghostlyAlone", fallback = "sword", startAttack = true,
+        body = "#showtooltip Ghostly Strike\n/cast Ghostly Strike\n/equipslot [equipped:Daggers] 16 %s" },
+      { key = "ghostlyGarrote", startAttack = true,
+        body = "#showtooltip\n/castsequence reset=7 Ghostly Strike, Garrote" },
+    } },
 }
 
 -- Ghostly Strike opening Ambush out of stealth is a Forever rule. Forever's interface is
@@ -204,7 +212,9 @@ end
 -- Ambush still needs you behind the target, Pick Pocket does not. [nocombat] skips it
 -- after Vanish, where it fails.
 local function macroBody(m, slot, names)
-  if m.alt and WeaponSwapDB[m.alt.key] then m = m.alt end
+  for _, alt in ipairs(m.alts or {}) do
+    if WeaponSwapDB[alt.key] then m = alt break end
+  end
   local body, startAttack = m.body, m.startAttack
   if m.pickPocket and WeaponSwapDB.pickPocket then
     body = body:gsub("\n/cast " .. m.pickPocket, "\n/cast [nocombat] Pick Pocket\n/cast " .. m.pickPocket)
@@ -215,8 +225,9 @@ local function macroBody(m, slot, names)
   -- Before the /cast: a failed /cast stops the macro, and auto attack should start anyway.
   if startAttack and WeaponSwapDB.startAttack then
     local cond = startAttack == true and "" or " " .. startAttack
-    body = body:gsub("\n/cast ", "\n/startattack" .. cond .. "\n/cast ", 1)
+    body = body:gsub("\n/cast", "\n/startattack" .. cond .. "\n/cast", 1) -- /cast or /castsequence
   end
+  if not m.fallback then return body end -- a body with no swap
   if slot then return body:format(slot) end
   -- One weapon per hand: no conditional, since equipping the weapon already in the main
   -- hand there changes nothing.
@@ -285,7 +296,8 @@ local OPTIONS = {
   { key = "swordAfterOpener", label = "Sword after the opener" },
   { key = "pickPocket", label = "Pick Pocket before Ambush and Garrote", macros = true },
   { key = "startAttack", label = "/startattack in the strike macros", macros = true },
-  { key = "ghostlyAlone", label = "WS Ghostly: Ghostly Strike alone, no dagger", macros = true },
+  { key = "ghostlyAlone", label = "WS Ghostly: Ghostly Strike alone, no dagger", macros = true, excludes = "ghostlyGarrote" },
+  { key = "ghostlyGarrote", label = "WS Ghostly: Ghostly Strike, then Garrote", macros = true, excludes = "ghostlyAlone" },
   { key = "riposte", label = "WS Sinister, WS Hemorrhage: Riposte first", macros = true },
   { key = "hemoDagger", label = "WS Hemorrhage: dagger in first", macros = true },
   { key = "adoptSword", label = "A sword you equip by hand becomes the sword", onTick = function() adoptSword() end },
@@ -293,7 +305,8 @@ local OPTIONS = {
 }
 if not FOREVER then
   for i = #OPTIONS, 1, -1 do
-    if OPTIONS[i].key == "ghostlyAlone" then tremove(OPTIONS, i) end
+    local key = OPTIONS[i].key
+    if key == "ghostlyAlone" or key == "ghostlyGarrote" then tremove(OPTIONS, i) end
   end
 end
 
@@ -364,7 +377,7 @@ end
 
 local function buildWindow()
   window = CreateFrame("Frame", "WeaponSwapFrame", UIParent, "BasicFrameTemplateWithInset")
-  window:SetSize(390, 436) -- room for the row of eight macro icons
+  window:SetSize(390, 460) -- room for the row of eight macro icons and twelve options
   window:SetPoint("CENTER")
   window:Hide() -- frames start shown; /ws toggles it right after building
   window:SetMovable(true)
@@ -454,6 +467,10 @@ local function buildWindow()
     c:SetPoint("TOPLEFT", 12, -158 - (i - 1) * 24)
     c:SetScript("OnClick", function(self)
       WeaponSwapDB[opt.key] = self:GetChecked() and true or nil
+      if opt.excludes and WeaponSwapDB[opt.key] then
+        WeaponSwapDB[opt.excludes] = nil
+        refresh()
+      end
       if opt.clearLog and WeaponSwapDB[opt.key] then WeaponSwapDB.log = {} end
       if opt.macros then updateMacros() end
       if opt.onTick and WeaponSwapDB[opt.key] then opt.onTick() end
