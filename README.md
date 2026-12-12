@@ -220,6 +220,10 @@ dagger and one or two swords: the weapon not in the main hand waits in the bags,
 the dagger and the sword sit one in each hand. Other Classic clients may work after bumping the interface number in the
 `.toc`, but the combat rules above were only checked on Forever.
 
+## Support
+
+<a href="https://buymeacoffee.com/rafaelh9six"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" width="150"></a>
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
