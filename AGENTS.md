@@ -7,6 +7,8 @@ says what it does for players; this file is the workflow.
 
 1. `uv run tests/test_macros.py` must print `ALL OK` (`-v` prints every macro body).
    When a change adds a macro, an option or a weapon setup, add its case to the test.
+   The pre-commit hook in `.githooks/` runs it too (enable per clone:
+   `git config core.hooksPath .githooks`).
 2. Commit it, without asking.
 3. Copy `WeaponSwap.lua` and `WeaponSwap.toc` to
    `C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\WeaponSwap\`.
@@ -16,6 +18,10 @@ addon writes into the macros. What the game does with a macro is only known from
 in game.
 
 ## Release
+
+Pass `-DryRun` to preview the CurseForge metadata and the exact GitHub arguments.
+Run `pwsh -NoProfile -File tests/test_release.ps1` after changing the release script.
+
 
 `pwsh -NoProfile -File release.ps1 <version> <changelog.md>`. It runs the test, bumps the `.toc`,
 commits "Release X", tags, pushes, uploads the `git archive` zip to CurseForge, creates the

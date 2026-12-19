@@ -54,6 +54,7 @@ with the CurseForge app, or by hand:
 │ ☐ Pick Pocket before Ambush and Garrote     │
 │ ☐ /startattack in the strike macros         │
 │ ☐ WS Ghostly: Ghostly Strike alone, ...     │
+│ ☐ WS Ghostly: Ghostly Strike, then Garrote  │
 │ ☐ WS Sinister, WS Hemorrhage: Riposte first │
 │ ☐ WS Hemorrhage: dagger in first            │
 │ ☐ A sword you equip by hand becomes the ... │
@@ -126,6 +127,14 @@ Off by default, so an update keeps the macros as they were.
 - **WS Ghostly: Ghostly Strike alone, no dagger.** Ghostly Strike lets Ambush skip
   Stealth, not the need to be behind the target. Solo the target faces you, so the
   Ambush rarely lands. With this ticked, WS Ghostly is Ghostly Strike and the sword back.
+- **WS Ghostly: Ghostly Strike, then Garrote.** The Ghostly Strike buff opens Garrote out
+  of Stealth too, and with the Dirty Deeds talent Garrote works from the front. WS Ghostly
+  becomes a cast sequence: the first press casts Ghostly Strike, the next Garrote, and
+  after 7 s without a press it starts over at Ghostly Strike. It swaps nothing, so both
+  hit with the weapon in your main hand. Solo: open with WS Ambush, press WS Ghostly twice,
+  and again each time Ghostly Strike is ready, which puts Garrote back up. Untick "Sword
+  after the opener" to keep the dagger in after WS Ambush. Ticking this unticks "Ghostly
+  Strike alone", and the other way round.
 - **A sword you equip by hand becomes the sword.** Equip a new one-hand weapon that is
   not a dagger in the main hand (from the character sheet or the bags) and WeaponSwap
   saves it as the sword, with a line in chat. Two-handers and the off hand are ignored.
@@ -219,6 +228,11 @@ Built and tested on WoW Forever (interface 16001) in November 2026. It assumes o
 dagger and one or two swords: the weapon not in the main hand waits in the bags, or
 the dagger and the sword sit one in each hand. Other Classic clients may work after bumping the interface number in the
 `.toc`, but the combat rules above were only checked on Forever.
+
+## Support
+
+<a href="https://buymeacoffee.com/rafaelh9six"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="42"></a>
+<a href="https://ko-fi.com/rafaelh9six"><img src="https://storage.ko-fi.com/cdn/kofi2.png?v=3" alt="Support me on Ko-fi" height="42"></a>
 
 ## License
 
