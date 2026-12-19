@@ -238,7 +238,7 @@ local function macroBody(m, slot, names)
     local cond = startAttack == true and "" or " " .. startAttack
     body = body:gsub("\n/cast", "\n/startattack" .. cond .. "\n/cast", 1) -- /cast or /castsequence
   end
-  local swap
+  local swap, byName
   local name = names and names[m.fallback]
   if not m.fallback then
     -- A body with no swap: only its spell names are filled in below.
@@ -249,30 +249,42 @@ local function macroBody(m, slot, names)
     swap = format("/equipslot [%s:%s] %d %s", condition, daggerType, MAIN_HAND, slot)
   elseif name then
     -- One weapon per hand: the dagger condition would match either hand.
-    swap = format("/equipslot %d %s", MAIN_HAND, name)
+    swap, byName = format("/equipslot %d %s", MAIN_HAND, name), true
   else
     -- No weapon in the bags: /ws works out of combat only.
     swap = "/ws " .. m.fallback
   end
-  local missing
-  body = body:gsub("{(%w+)}", function(token)
-    if token == "swap" then return swap end
-    local localized = spellName(tonumber(token))
-    if not localized or localized == "" then missing = token end
-    return localized
-  end)
-  if missing then return nil, "spell name unavailable for " .. missing end
-  -- Lua string lengths count bytes. Never let the game truncate an equip or cast line.
-  if #body > MAX_MACRO_BYTES then
-    return nil, format("macro uses %d bytes (limit %d)", #body, MAX_MACRO_BYTES)
+  local function fill(swapLine)
+    local missing
+    local text = body:gsub("{(%w+)}", function(token)
+      if token == "swap" then return swapLine end
+      local localized = spellName(tonumber(token))
+      if not localized or localized == "" then missing = token end
+      return localized
+    end)
+    if missing then return nil, "spell name unavailable for " .. missing end
+    return text
   end
-  return body
+  local text, reason = fill(swap)
+  if not text then return nil, reason end
+  -- Lua string lengths count bytes. Never let the game truncate an equip or cast line.
+  if #text > MAX_MACRO_BYTES and byName then
+    -- A long item name (two bytes a letter in Cyrillic): swap through /ws, out of combat only.
+    -- Leaving the old macro would keep a bag slot that may hold another weapon by now.
+    reason = format("%s does not fit (%d bytes, limit %d), so it swaps out of combat only", name, #text, MAX_MACRO_BYTES)
+    text = fill("/ws " .. m.fallback)
+  end
+  if #text > MAX_MACRO_BYTES then
+    return nil, format("macro uses %d bytes (limit %d)", #text, MAX_MACRO_BYTES)
+  end
+  return text, reason
 end
 
+-- reason with a body: the macro was written, in a reduced form.
 local macroWarnings = {}
-local function reportMacroError(name, reason, explicit)
+local function reportMacroError(name, body, reason, explicit)
   if reason and (explicit or macroWarnings[name] ~= reason) then
-    say("could not write " .. name .. ": " .. reason .. ".")
+    say((body and "" or "could not write ") .. name .. ": " .. reason .. ".")
   end
   macroWarnings[name] = reason
 end
@@ -285,7 +297,7 @@ local function updateMacros()
     local index = GetMacroIndexByName(m.name)
     if index > 0 then
       local body, reason = macroBody(m, slot, names)
-      reportMacroError(m.name, reason)
+      reportMacroError(m.name, body, reason)
       if body and select(3, GetMacroInfo(index)) ~= body then
         EditMacro(index, m.name, macroIcon(m), body)
       end
@@ -304,7 +316,7 @@ local function createMacros()
   for _, m in ipairs(MACROS) do
     local index = GetMacroIndexByName(m.name)
     local body, reason = macroBody(m, slot, names)
-    reportMacroError(m.name, reason, true)
+    reportMacroError(m.name, body, reason, true)
     if not body then
       allReady = false
     elseif index > 0 then
@@ -385,8 +397,10 @@ end
 local function isOpener(spellID)
   if issecretvalue and issecretvalue(spellID) then return false end
   if SWAP_BACK_AFTER[spellID] then return true end
-  if not FOREVER and spellID then
-    -- Other clients may have additional ranks of these same spells.
+  if spellID then
+    -- An id outside the lists is matched by name: other clients have more ranks, and Forever's
+    -- DB2 has a second id for each rank (Ambush 462718-462723, kb spell Ambush, 2026-12-19);
+    -- which of the two a cast reports is not confirmed in game.
     local name = spellName(spellID)
     if name then
       for _, ranks in ipairs(OPENER_RANKS) do
@@ -566,13 +580,17 @@ local glowBroken -- set when the game refuses, so it fails once instead of every
 local function energyCost(ranks)
   local GetCost = (C_Spell and C_Spell.GetSpellPowerCost) or GetSpellPowerCost
   if not GetCost then return end
+  -- The newest listed rank that is known; with none known (an id the lists lack), the
+  -- localized name, which the game resolves to the rank learned, as 1.8.0 did in English.
+  local spell = spellName(ranks[1])
   for i = #ranks, 1, -1 do
     if IsSpellKnown and IsSpellKnown(ranks[i]) then
-      for _, c in ipairs(GetCost(ranks[i]) or {}) do
-        if c.type == ENERGY then return c.cost end
-      end
-      return
+      spell = ranks[i]
+      break
     end
+  end
+  for _, c in ipairs(spell and GetCost(spell) or {}) do
+    if c.type == ENERGY then return c.cost end
   end
 end
 

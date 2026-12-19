@@ -127,7 +127,7 @@ def run(title, bags, inv, names=True, opts=()):
             print(f"-- {name} ({len(body.encode('utf-8'))} bytes)")
             print(body)
         assert len(body.encode("utf-8")) <= 255, name
-        assert "%s" not in body, name
+        assert "%s" not in body and "{" not in body, name
     return {n: g.edited[n] for n in g.edited}
 
 
@@ -222,6 +222,8 @@ g.spellNames = lua.table_from({
     14251: "Ответный удар", 14278: "Призрачный удар", 16511: "Кровоизлияние",
 })
 g.daggerType = "Кинжалы"
+ru_gg = run("localized ghostlyGarrote: no swap, names still filled in", {"0 7": DAGGER}, {16: SWORD}, opts=("ghostlyGarrote",))
+assert ru_gg["WS Ghostly"] == "#showtooltip\n/castsequence reset=7 Призрачный удар, Гаррота"
 ru = run("localized spell names", {"0 7": DAGGER}, {16: SWORD},
          opts=("pickPocket", "riposte", "startAttack", "hemoDagger"))
 assert ru["WS Ambush"].endswith("/cast [nocombat] Обшаривание карманов\n/cast Внезапный удар")
@@ -253,18 +255,30 @@ g.edited = lua.table()
 on_event(None, "BAG_UPDATE_DELAYED")
 assert g.edited["WS Sword"] == "/equipslot 16 " + sword
 assert len(g.edited["WS Sword"].encode("utf-8")) == 255
+# One byte over: the name gives way to /ws (out of combat only), said once, and the macro is
+# still rewritten, so no old body stays behind with a stale bag slot.
 g.state.names[SWORD] = sword + "x"
 g.edited, g.chat = lua.table(), lua.table()
 on_event(None, "BAG_UPDATE_DELAYED")
 on_event(None, "BAG_UPDATE_DELAYED")
-assert "WS Sword" not in g.edited and "WS Backstab" in g.edited
-assert sum("WS Sword: macro uses 256 bytes" in m for m in g.chat.values()) == 1
+assert g.edited["WS Sword"] == "/ws sword" and "WS Backstab" in g.edited
+assert g.edited["WS Sinister"] == "#showtooltip Sinister Strike\n/cast Sinister Strike\n/ws sword"
+said = [m for m in g.chat.values() if "WS Sword: " in m]
+assert len(said) == 1 and "does not fit (256 bytes, limit 255)" in said[0] and "could not write" not in said[0]
 g.SlashCmdList.WEAPONSWAP("")
 g.state.create = True
 g.edited, g.chat = lua.table(), lua.table()
 g.createMacrosClick()
-assert "WS Sword" not in g.edited and "WS Backstab" in g.edited
-assert any("WS Sword: macro uses 256 bytes" in m for m in g.chat.values())
+assert g.edited["WS Sword"] == "/ws sword"
+assert any("WS Sword: " in m and "does not fit" in m for m in g.chat.values())
+g.state.create = False
+# A body that is too long with nothing to drop is not written, and says so.
+g.daggerType = "Я" * 120
+g.edited, g.chat = lua.table(), lua.table()
+assert run("bag mode, subclass name too long", {"0 7": DAGGER}, {16: SWORD}) == {}
+assert any("could not write WS Sword: macro uses" in m for m in g.chat.values())
+g.state.create = True
+g.createMacrosClick()
 assert not any("macros ready" in m for m in g.chat.values())
 g.state.create = False
 g.daggerType = None
@@ -327,6 +341,11 @@ for spell_id in (53, 25300, 8676, 11269, 1833, 703, 11290):
     g.state.picked = lua.table()
     on_event(None, "UNIT_SPELLCAST_SUCCEEDED", "player", "cast", spell_id)
     assert list(g.state.picked.values()) == ["bag 1 3", "inv 16"], spell_id
+# An id the lists lack (Forever's second Ambush rank 6 id) is an opener by its name.
+g.spellNames[462723] = "Ambush"
+g.state.picked = lua.table()
+on_event(None, "UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 462723)
+assert list(g.state.picked.values()) == ["bag 1 3", "inv 16"]
 g.state.picked = lua.table()
 on_event(None, "UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1752)
 on_event(None, "UNIT_SPELLCAST_SUCCEEDED", "player", "cast", None)
@@ -360,8 +379,10 @@ end
 """)
 g.state.actionText = "WS Backstab"
 g.state.inv = lua.table_from({16: SWORD})
-g.state.known = lua.table_from({53: True, 11281: True})
 g.handlers[1](None, "PLAYER_LOGIN")
+assert g.state.costID == "Backstab", "no listed rank known: the cost is asked by name"
+g.state.known = lua.table_from({53: True, 11281: True})
+g.handlers[1](None, "SPELLS_CHANGED")
 assert g.state.costID == 11281 and g.state.glow.shown and g.state.glow.cost == 60
 g.state.known[25300] = True
 g.handlers[1](None, "SPELLS_CHANGED")
