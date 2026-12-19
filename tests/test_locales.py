@@ -80,12 +80,26 @@ def check(locale):
         # A comma splits a /castsequence, a semicolon a conditional, a bracket opens one.
         assert name and not re.search(r"[,;\[\]]", name), f"{locale}: spell {spell} is {name!r}"
     lua.globals().spellNames = lua.table_from(spells)
+    lua.globals().createLabel = text.get("Create / update")
     load(source, ns)
     g = lua.globals()
     g.handlers[2](None, "ADDON_LOADED", "WeaponSwap")
     g.WeaponSwapDB.dagger, g.WeaponSwapDB.sword = base.DAGGER, base.SWORD
     g.state.names = lua.table_from({base.DAGGER: "Edward's Knife", base.SWORD: "Vileblood Scimitar of the 100% Monkey"})
     g.SlashCmdList.WEAPONSWAP("")  # the window builds with the translated labels
+
+    # The translation reaches the player: a chat line, and the button with its chat line.
+    def said(key):
+        return any(text[key] in line for line in g.chat.values())
+    g.daggerType = names["dagger"]
+    g.state.bags, g.state.inv = lua.table_from({"0 7": base.DAGGER}), lua.table_from({16: base.SWORD})
+    g.chat = lua.table()
+    g.SlashCmdList.WEAPONSWAP("help")
+    assert said("/ws opens the window  ·  /ws dagger | /ws sword equips it  ·  /ws debug toggles the log"), f"{locale}: /ws help is not translated"
+    g.state.create = True
+    g.createMacrosClick()
+    assert said("macros ready. Drag them from the window to your action bar."), f"{locale}: the button's chat line is not translated"
+    g.state.create = False
     longest = 0
     for dagger in {names["dagger"], names.get("dagger_display", names["dagger"])}:
         g.daggerType = dagger

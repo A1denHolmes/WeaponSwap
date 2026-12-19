@@ -87,7 +87,7 @@ local function stubFrame()
       return function(self, what, fn)
         scripts[what] = fn
         if what == "OnEvent" then tinsert(handlers, fn) end
-        if what == "OnClick" and self.text == "Create / update" then createMacrosClick = fn end
+        if what == "OnClick" and self.text == (createLabel or "Create / update") then createMacrosClick = fn end
       end
     elseif k == "GetScript" then
       return function(_, what) return scripts[what] end

@@ -762,7 +762,7 @@ debug:SetScript("OnEvent", function(_, event, a, b, c)
     if issecretvalue and issecretvalue(c) then
       log("%s <secret>", event)
     else
-      log("%s %s", event, tostring(c and spellName(c) or c))
+      log("%s %s %s", event, tostring(c), tostring(c and spellName(c))) -- the id tells the ranks apart
     end
   else
     log("%s", event)
