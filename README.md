@@ -10,6 +10,11 @@ On Forever, Backstab and Ambush need a dagger in the main hand. WeaponSwap puts 
 dagger in when you stealth and brings the sword back right after the opener. In the
 middle of a fight, one key press swaps for you.
 
+It works on any client language: the macros use your client's spell names. The window and
+chat text are translated into German, Spanish, French, Korean, Brazilian Portuguese, Russian
+and Chinese (Simplified and Traditional). The translations are machine-made; corrections are
+welcome as an issue or a pull request.
+
 ```
  Stealth ──► dagger in ── opener ──► sword back ── Sinister Strike, Slice and Dice ...
               (auto)      Ambush       (auto)

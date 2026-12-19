@@ -13,6 +13,7 @@ import sys
 
 ADDON = pathlib.Path(__file__).resolve().parent.parent / "WeaponSwap.lua"
 VERBOSE = "-v" in sys.argv
+sys.stdout.reconfigure(encoding="utf-8")  # -v prints localized bodies; a Windows console is cp1252
 
 try:
     from lupa import lua51 as L

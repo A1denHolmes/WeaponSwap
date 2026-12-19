@@ -33,6 +33,13 @@ local EMPTY_ICON = "Interface\\PaperDoll\\UI-PaperDoll-Slot-MainHand"
 local GetItemInfo = GetItemInfo or C_Item.GetItemInfo
 local GetItemIcon = GetItemIcon or C_Item.GetItemIconByID
 
+-- Text the player reads: the English string is the key. Locales/<locale>.lua fills ns.L on
+-- a client in its language, and whatever it lacks stays English. Macro names, the /ws
+-- arguments and macro conditionals are not text: the game and the macros read them as written.
+local _, ns = ...
+local L = setmetatable(ns and ns.L or {}, { __index = function(_, key) return key end })
+local ROLE_NAMES = { dagger = L["dagger"], sword = L["sword"] }
+
 -- Debug log: /ws debug toggles it. Lines go only to WeaponSwapDB.log (cleared at each
 -- login or /reload), which
 -- the game writes to WTF\...\SavedVariables\WeaponSwap.lua on /reload or logout.
@@ -104,18 +111,18 @@ local function say(msg)
 end
 
 local function itemName(id)
-  return id and (GetItemInfo(id) or ("item " .. id)) or "not set"
+  return id and (GetItemInfo(id) or format(L["item %d"], id)) or L["not set"]
 end
 
 local function equip(role)
   local id = WeaponSwapDB[role]
   if not id then
-    say(role .. " not set. Type /ws and drag it into the window.")
+    say(format(L["%s not set. Type /ws and drag it into the window."], ROLE_NAMES[role]))
     return
   end
   if GetInventoryItemID("player", MAIN_HAND) ~= id then
     if not equipItem(id, MAIN_HAND) then
-      say(itemName(id) .. " is not in your bags.")
+      say(format(L["%s is not in your bags."], itemName(id)))
     end
   end
 end
@@ -244,7 +251,7 @@ local function macroBody(m, slot, names)
     -- A body with no swap: only its spell names are filled in below.
   elseif slot then
     local daggerType = GetItemSubClassInfo and GetItemSubClassInfo(WEAPON_CLASS, DAGGER_SUBCLASS)
-    if not daggerType or daggerType == "" then return nil, "dagger subclass name unavailable" end
+    if not daggerType or daggerType == "" then return nil, L["dagger subclass name unavailable"] end
     local condition = m.fallback == "dagger" and "noequipped" or "equipped"
     swap = format("/equipslot [%s:%s] %d %s", condition, daggerType, MAIN_HAND, slot)
   elseif name then
@@ -262,7 +269,7 @@ local function macroBody(m, slot, names)
       if not localized or localized == "" then missing = token end
       return localized
     end)
-    if missing then return nil, "spell name unavailable for " .. missing end
+    if missing then return nil, format(L["spell name unavailable for %s"], missing) end
     return text
   end
   local text, reason = fill(swap)
@@ -271,11 +278,11 @@ local function macroBody(m, slot, names)
   if #text > MAX_MACRO_BYTES and byName then
     -- A long item name (two bytes a letter in Cyrillic): swap through /ws, out of combat only.
     -- Leaving the old macro would keep a bag slot that may hold another weapon by now.
-    reason = format("%s does not fit (%d bytes, limit %d), so it swaps out of combat only", name, #text, MAX_MACRO_BYTES)
+    reason = format(L["%s does not fit (%d bytes, limit %d), so it swaps out of combat only"], name, #text, MAX_MACRO_BYTES)
     text = fill("/ws " .. m.fallback)
   end
   if #text > MAX_MACRO_BYTES then
-    return nil, format("macro uses %d bytes (limit %d)", #text, MAX_MACRO_BYTES)
+    return nil, format(L["macro uses %d bytes (limit %d)"], #text, MAX_MACRO_BYTES)
   end
   return text, reason
 end
@@ -284,7 +291,7 @@ end
 local macroWarnings = {}
 local function reportMacroError(name, body, reason, explicit)
   if reason and (explicit or macroWarnings[name] ~= reason) then
-    say((body and "" or "could not write ") .. name .. ": " .. reason .. ".")
+    say(format(body and "%s: %s." or L["could not write %s: %s."], name, reason))
   end
   macroWarnings[name] = reason
 end
@@ -308,7 +315,7 @@ end
 -- Creates the macros as character macros, or rewrites them if they already exist.
 local function createMacros()
   if InCombatLockdown() then
-    say("cannot create macros in combat.")
+    say(L["cannot create macros in combat."])
     return
   end
   local slot, names = swapSlot(), handNames()
@@ -323,18 +330,18 @@ local function createMacros()
       EditMacro(index, m.name, macroIcon(m), body)
     elseif not CreateMacro(m.name, macroIcon(m), body, true) then
       allReady = false
-      say("could not create " .. m.name .. ": character macro slots are full.")
+      say(format(L["could not create %s: character macro slots are full."], m.name))
     end
   end
   for _, m in ipairs(MACROS) do
     if m.button then m.button:GetScript("OnShow")(m.button) end
   end
   if names then
-    say("dagger and sword both equipped: the macros swap your hands.")
+    say(L["dagger and sword both equipped: the macros swap your hands."])
   elseif not slot then
-    say("no dagger or spare sword found in your bags, and they are not one in each hand; the macros will only swap out of combat.")
+    say(L["no dagger or spare sword found in your bags, and they are not one in each hand; the macros will only swap out of combat."])
   end
-  if allReady then say("macros ready. Drag them from the window to your action bar.") end
+  if allReady then say(L["macros ready. Drag them from the window to your action bar."]) end
 end
 
 -- Window -----------------------------------------------------------------------
@@ -348,18 +355,18 @@ local function swordIfNotStealthed() return not IsStealthed() and "sword" or nil
 local adoptSword -- defined below setRole
 -- Options added after 1.3.1 are off until ticked, so an update keeps the old behaviour.
 local OPTIONS = {
-  { key = "stealthDagger", label = "Dagger when entering stealth", now = daggerIfStealthed },
-  { key = "swordLeaveStealth", label = "Sword when leaving stealth", now = swordIfNotStealthed },
-  { key = "swordAfterCombat", label = "Sword when combat ends", now = swordIfNotStealthed },
-  { key = "swordAfterOpener", label = "Sword after the opener" },
-  { key = "pickPocket", label = "Pick Pocket before Ambush and Garrote", macros = true },
-  { key = "startAttack", label = "/startattack in the strike macros", macros = true },
-  { key = "ghostlyAlone", label = "WS Ghostly: Ghostly Strike alone, no dagger", macros = true, excludes = "ghostlyGarrote" },
-  { key = "ghostlyGarrote", label = "WS Ghostly: Ghostly Strike, then Garrote", macros = true, excludes = "ghostlyAlone" },
-  { key = "riposte", label = "WS Sinister, WS Hemorrhage: Riposte first", macros = true },
-  { key = "hemoDagger", label = "WS Hemorrhage: dagger in first", macros = true },
-  { key = "adoptSword", label = "A sword you equip by hand becomes the sword", onTick = function() adoptSword() end },
-  { key = "debug", label = "Debug log (/reload saves it)", clearLog = true },
+  { key = "stealthDagger", label = L["Dagger when entering stealth"], now = daggerIfStealthed },
+  { key = "swordLeaveStealth", label = L["Sword when leaving stealth"], now = swordIfNotStealthed },
+  { key = "swordAfterCombat", label = L["Sword when combat ends"], now = swordIfNotStealthed },
+  { key = "swordAfterOpener", label = L["Sword after the opener"] },
+  { key = "pickPocket", label = L["Pick Pocket before Ambush and Garrote"], macros = true },
+  { key = "startAttack", label = L["/startattack in the strike macros"], macros = true },
+  { key = "ghostlyAlone", label = L["WS Ghostly: Ghostly Strike alone, no dagger"], macros = true, excludes = "ghostlyGarrote" },
+  { key = "ghostlyGarrote", label = L["WS Ghostly: Ghostly Strike, then Garrote"], macros = true, excludes = "ghostlyAlone" },
+  { key = "riposte", label = L["WS Sinister, WS Hemorrhage: Riposte first"], macros = true },
+  { key = "hemoDagger", label = L["WS Hemorrhage: dagger in first"], macros = true },
+  { key = "adoptSword", label = L["A sword you equip by hand becomes the sword"], onTick = function() adoptSword() end },
+  { key = "debug", label = L["Debug log (/reload saves it)"], clearLog = true },
 }
 if not FOREVER then
   for i = #OPTIONS, 1, -1 do
@@ -415,7 +422,7 @@ local function refresh()
   for role, button in pairs(slots) do
     local id = WeaponSwapDB[role]
     button.icon:SetTexture(id and GetItemIcon(id) or EMPTY_ICON)
-    button.name:SetText(id and itemName(id) or "|cff808080drag here|r")
+    button.name:SetText(id and itemName(id) or "|cff808080" .. L["drag here"] .. "|r")
   end
   for key, check in pairs(checks) do
     check:SetChecked(WeaponSwapDB[key])
@@ -424,7 +431,7 @@ end
 
 local function setRole(role, id)
   WeaponSwapDB[role] = id
-  if id then say(role .. " = " .. itemName(id)) end
+  if id then say(ROLE_NAMES[role] .. " = " .. itemName(id)) end
   refresh()
   updateMacros()
 end
@@ -482,7 +489,7 @@ local function buildWindow()
 
     local label = window:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     label:SetPoint("TOPLEFT", b, "TOPRIGHT", 8, -2)
-    label:SetText(role == "dagger" and "Dagger (Backstab / Ambush)" or "Sword")
+    label:SetText(role == "dagger" and L["Dagger (Backstab / Ambush)"] or L["Sword"])
     b.name = window:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     b.name:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -4)
 
@@ -497,8 +504,8 @@ local function buildWindow()
     b:SetScript("OnEnter", function(self)
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
       local id = WeaponSwapDB[self.role]
-      if id then GameTooltip:SetItemByID(id) else GameTooltip:SetText("Drag a " .. self.role .. " here") end
-      GameTooltip:AddLine("Left-click: equip  ·  Right-click: clear", 0.6, 0.6, 0.6)
+      if id then GameTooltip:SetItemByID(id) else GameTooltip:SetText(self.role == "dagger" and L["Drag a dagger here"] or L["Drag a sword here"]) end
+      GameTooltip:AddLine(L["Left-click: equip  ·  Right-click: clear"], 0.6, 0.6, 0.6)
       GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -508,7 +515,7 @@ local function buildWindow()
   local create = CreateFrame("Button", nil, window, "UIPanelButtonTemplate")
   create:SetSize(116, 22)
   create:SetPoint("TOPLEFT", 16, -130)
-  create:SetText("Create / update")
+  create:SetText(L["Create / update"])
   create:SetScript("OnClick", createMacros)
 
   -- One icon per macro: drag it to the action bar.
@@ -525,12 +532,12 @@ local function buildWindow()
       self.icon:SetTexture(texture or "Interface\\Icons\\INV_Misc_QuestionMark")
     end)
     b:SetScript("OnDragStart", function()
-      if GetMacroIndexByName(m.name) > 0 then PickupMacro(m.name) else say("click Create / update first.") end
+      if GetMacroIndexByName(m.name) > 0 then PickupMacro(m.name) else say(L["click Create / update first."]) end
     end)
     b:SetScript("OnEnter", function(self)
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
       GameTooltip:SetText(m.name)
-      GameTooltip:AddLine("Drag to your action bar", 0.6, 0.6, 0.6)
+      GameTooltip:AddLine(L["Drag to your action bar"], 0.6, 0.6, 0.6)
       GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -666,10 +673,10 @@ SlashCmdList.WEAPONSWAP = function(input)
   elseif cmd == "debug" then
     WeaponSwapDB.debug = not WeaponSwapDB.debug or nil
     if WeaponSwapDB.debug then WeaponSwapDB.log = {} end
-    say("debug " .. (WeaponSwapDB.debug and "ON (log cleared; /reload saves it to disk)" or "OFF"))
+    say(WeaponSwapDB.debug and L["debug ON (log cleared; /reload saves it to disk)"] or L["debug OFF"])
     refresh()
   elseif cmd == "help" then
-    say("/ws opens the window  ·  /ws dagger | /ws sword equips it  ·  /ws debug toggles the log")
+    say(L["/ws opens the window  ·  /ws dagger | /ws sword equips it  ·  /ws debug toggles the log"])
   else
     if not window then buildWindow() end
     window:SetShown(not window:IsShown())
